@@ -2,35 +2,42 @@
 
 # get_train_ticket
 
-用 Python 和 Selenium 自動打開台鐵「剩餘座位查詢」頁面，填好起訖站與時段起點，再按下「查詢」的小腳本。
+用 Python 和 Selenium 在台鐵網站找「最新開賣的週六早上、臺北到中壢的自強(3000)」，並開出那班車的訂票表單的小腳本。
 
-> 這支腳本只做「查詢」。選車次、填身分證字號、送出訂票都不在程式裡。
+> 腳本不會辨識驗證碼圖片。頁面要求驗證碼時，由你本人在 Chrome 視窗輸入。
 
 ## 它做了什麼
 
 ![執行流程圖](docs/flow.svg)
 
-| 步驟 | 程式做的事 | 網頁欄位 |
+| 步驟 | 程式做的事 | 說明 |
 | :-: | --- | --- |
-| 1 | 開啟查詢頁 | — |
-| 2 | 填抵達站 `1100-中壢` | `endStation` |
-| 3 | 填出發站 `1000-臺北` | `startStation` |
-| 4 | 選時段起點 `00:00` | `startTime1` |
-| 5 | 頁面要求驗證碼時，等你本人在瀏覽器輸入，最長等 180 秒 | `verifyCode` |
-| 6 | 按「查詢」一次 | `searchButton` |
+| 1 | 算出乘車日 | 已開賣的最後一個週六。週一執行時是 26 天後，例如 11/30 執行會查 12/26。 |
+| 2 | 查剩餘座位 | 在「剩餘座位查詢」頁填日期、`1000-臺北`、`1100-中壢`、時段 `09:00` 到 `11:00`，按「查詢」。 |
+| 3 | 驗證碼 | 頁面要求時等你本人輸入，最長等 180 秒；沒要求就跳過。 |
+| 4 | 挑車次 | 只看自強(3000)、出發時間在 09:00（含）到 11:00（不含）之間、有一般座的車次，取最早的一班。 |
+| 5 | 開訂票表單 | 按那班車的「訂票」，並核對表單上的車次、日期、起訖站、張數。沒有一般座就改開騰雲座艙的訂票表單。 |
+| 6 | 送出訂票 | 見下面「身分證字號」。 |
 
-按下「查詢」之後：
+查詢沒被接受，或沒有人在時限內輸入驗證碼時，從步驟 2 重來，最多 5 次。
 
-- 查詢被接受：把結果表格的前 10 班車印在終端機，瀏覽器視窗留著不關。
-- 查詢沒被接受，或沒有人在時限內輸入驗證碼：從步驟 1 重來，最多 5 次。
+### 身分證字號
 
-腳本不會辨識驗證碼圖片。頁面沒有要求驗證碼時，步驟 5 直接跳過。
+訂票表單需要身分證字號。腳本不把它寫在程式或 repo 裡，而是讀環境變數 `TRA_PID`：
 
-查詢頁網址：
+| `TRA_PID` | 一般座訂票表單 | 騰雲座艙表單 |
+| --- | --- | --- |
+| 沒設定 | 你在 Chrome 視窗輸入身分證字號（和驗證碼），自己按「訂票」。腳本最長等 600 秒，再讀結果。 | 腳本填好其他欄位，你輸入身分證字號後按「查詢」，接下來自己操作。 |
+| 有設定 | 腳本填身分證字號；頁面要求驗證碼時等你輸入，然後腳本按「訂票」。 | 腳本填好所有欄位，你按「查詢」，接下來自己操作。 |
 
-```text
-https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime
+設定方式（Windows，設定後要重開終端機）：
+
+```powershell
+# Store the ID number for the current Windows user
+setx TRA_PID "你的身分證字號"
 ```
+
+設了 `TRA_PID` 之後，只要頁面沒要求驗證碼，腳本就會自己訂到票，不會再問你。訂了票要在台鐵規定的期限內付款取票。
 
 ## 架構
 
@@ -55,42 +62,95 @@ https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime
 pip install selenium
 ```
 
-```bash
-# Run the script (Linux / macOS)
-python3 train_ticket.py
+```powershell
+# Find the train and open its booking form (Windows)
+python train_ticket.py
 ```
 
-```powershell
-# Run the script (Windows)
-python train_ticket.py
+```bash
+# Same, on Linux / macOS
+python3 train_ticket.py
 ```
 
 Windows 上的 `python3` 可能指到 Microsoft Store 的空殼程式，執行後沒有任何輸出，所以用 `python`。
 
-## 目前寫在程式裡的查詢條件
+其他用法：
+
+```powershell
+# Only list the trains, open no booking form
+python train_ticket.py --query-only
+
+# Use a ride date of your own instead of the latest Saturday
+python train_ticket.py 2026/12/26
+
+# Skip the regular seats and go straight to the business-class form
+python train_ticket.py --business
+```
+
+每次執行的紀錄會印在終端機，也會寫進 `logs/train_ticket.log`。身分證字號不會出現在紀錄裡。
+
+## 每週一自動執行（Windows）
+
+```powershell
+# Register a scheduled task: every Monday at 09:00
+powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1
+
+# Pick another time
+powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Time 21:00
+
+# Remove the scheduled task
+powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
+```
+
+- 排程用登入中的使用者執行，Chrome 視窗會出現在桌面上。
+- 排定的時間電腦沒開，下次開機登入後會補跑。週二到週四補跑，算出來的還是同一個週六。
+- 頁面要求驗證碼、或沒設定 `TRA_PID` 時，要有人在電腦前才訂得到票。
+
+## 目前寫在程式裡的條件
+
+都在 `train_ticket.py` 開頭：
 
 | 項目 | 目前的值 | 程式裡的寫法 |
 | --- | --- | --- |
-| 抵達站 | `1100-中壢` | `END_STATION = "1100-中壢"` |
 | 出發站 | `1000-臺北` | `START_STATION = "1000-臺北"` |
-| 時段起點 | `00:00` | `START_TIME = "00:00"` |
-| 時段迄點 | 程式沒有設定 | — |
-| 乘車日期 | 程式沒有設定 | — |
+| 抵達站 | `1100-中壢` | `END_STATION = "1100-中壢"` |
+| 最早出發時間 | `09:00` | `WINDOW_START = "09:00"` |
+| 出發時間要早於 | `11:00` | `WINDOW_END = "11:00"` |
+| 車種 | 自強(3000) | `TRAIN_TYPE = "自強(3000)"` |
+| 張數 | 1 | `TICKETS = 1` |
+| 星期幾 | 週六 | `RIDE_WEEKDAY = 5` |
+| 開賣天數 | 乘車日前 28 天；週五多開放隔週的週六、週日 | `BOOKING_DAYS_AHEAD = 28` |
 
-要換查詢條件，改 `train_ticket.py` 開頭對應的那一行。站名要寫成「站碼-站名」，例如 `1000-臺北`。
+站名要寫成「站碼-站名」，例如 `1000-臺北`。
 
 ## 現況與已知限制
 
 記錄日期：2026-11-30
 
-- 已測過：在台鐵查詢頁實際執行，臺北到中壢、時段 00:00 到 08:00，查到 3 班車並印在終端機。那一次頁面沒有要求驗證碼。
-- 還沒測過：由人輸入驗證碼之後自動按「查詢」的那一段。測試時頁面要求了驗證碼，但沒有人輸入，腳本等到時限後重來。
+已在台鐵網站實際跑過的部分：
+
+- 算出乘車日 2026/12/26，查到 09:00 到 11:00 之間有兩班自強(3000)：193 次（09:39 開）和 117 次（10:20 開），一般座都有座位，騰雲座艙都顯示沒有座位。
+- 按 193 次的「訂票」，開出訂票表單，表單上的車次、日期、起訖站、張數都核對正確。
+- 用 `--business` 開騰雲座艙表單，起訖站、日期、時段都填進去了。
+
+還沒跑過的部分：
+
+- 送出訂票。測試時沒有身分證字號，所以沒有送出過任何訂票表單。腳本靠頁面上出現「訂票代碼」或「訂票成功」來判斷訂到票，這個判斷還沒對照過真正的訂票完成頁。
+- 由人輸入驗證碼之後自動按下一步的那一段。測試時頁面要求了驗證碼，但沒有人輸入，腳本等到時限後重來。
+- 騰雲座艙按「查詢」之後的頁面。腳本只填表單，後面的步驟沒有寫。
+- 排程實際在週一被觸發的那一次。
+
+其他已知的事：
+
 - 驗證碼：用 Selenium 開的 Chrome 有時會看到「因 v3 驗證未通過，請輸入驗證碼」和圖片驗證碼輸入框，有時不會。同一次執行裡，重新載入頁面後兩種情況都出現過。
-- 頁面載入後大約第一秒內打的字不會留在欄位裡，所以腳本每填一個站名都會讀回來確認，沒填進去就重填。
-- 時段：頁面說明一次最多查 8 小時。程式只把起點設成 `00:00`；選了之後頁面顯示的迄點是 `08:00`。
-- 乘車日期：程式沒有設定；頁面的日期欄預設是當天。
-- `startStation`、`endStation`、`startTime1`、`endTime1`、`verifyCode`、`searchButton` 這幾個 id 已對照 2026-11-30 的頁面。
+- 頁面載入後大約第一秒內打的字不會留在欄位裡，所以腳本每填一個欄位都會讀回來確認，沒填進去就重填。
+- 日期欄會自己補斜線，所以腳本只打數字（`20261226`）。
+- 「剩餘座位查詢」只列出全程有座位的車次，一般座賣完的車不會出現在一般座的清單裡。
+- 騰雲座艙有沒有座位是看結果列的圖示（紅色叉號是沒有），不是看旁邊的文字。
 - 腳本結束後瀏覽器視窗不會自動關閉，要自己關。
+- 執行到一半把 Chrome 視窗關掉，腳本會停下來並在紀錄裡寫一行說明，不會再開新視窗。
+- 台鐵公告的暫停服務時段（例如 2026-11-28 到 11-30 每晚 20:00 到隔日 00:20）訂票頁不提供服務，腳本沒有針對這種時段做處理。
+- 送出訂票後如果看不出結果（既不是訂票完成頁，也不是退回的表單），腳本不會再送第二次，避免重複訂票。
 
 ## 檔案
 
@@ -98,6 +158,8 @@ Windows 上的 `python3` 可能指到 Microsoft Store 的空殼程式，執行�
 .
 ├── README.md
 ├── train_ticket.py
+├── register_weekly_task.ps1
+├── .gitignore
 └── docs
     ├── hero.svg
     ├── flow.svg
