@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="t d">
   <title id="t">執行流程</title>
   <desc id="d">Six steps of train_ticket.py in execution order: open the query page, fill the destination station, fill the departure station, select the start time, human verification, click the search button.</desc>
   <defs>
