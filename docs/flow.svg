@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="t d">
+  <title id="t">執行流程</title>
+  <desc id="d">Six steps of train_ticket.py in execution order: open the query page, fill the destination station, fill the departure station, select the start time, human verification, click the search button.</desc>
+  <defs>
+    <style>
+      .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
+      .sans  { font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+      .mono  { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, 'Noto Sans TC', 'Noto Sans CJK TC', monospace; }
+      .title { font-size: 23px; font-weight: 700; fill: #26231E; }
+      .code  { font-size: 15px; fill: #26231E; }
+      .note  { font-size: 15px; fill: #6B655A; }
+      .num   { font-size: 18px; font-weight: 700; fill: #F5F0E6; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#26231E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="560" rx="28" fill="#F5F0E6"/>
+
+  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#26231E">執行流程</text>
+  <text x="50" y="92" class="sans" font-size="17" fill="#6B655A">train_ticket.py 依照這個順序做六件事</text>
+
+  <!-- connectors -->
+  <g stroke="#26231E" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <line x1="334" y1="205" x2="356" y2="205"/>
+    <line x1="644" y1="205" x2="666" y2="205"/>
+    <path d="M810 290 V314 H190 V336"/>
+    <line x1="334" y1="431" x2="356" y2="431"/>
+    <line x1="644" y1="431" x2="666" y2="431"/>
+  </g>
+
+  <!-- 1 -->
+  <g>
+    <rect x="50" y="120" width="280" height="170" rx="20" fill="#C9D8E3"/>
+    <circle cx="86" cy="156" r="19" fill="#6F8FA8"/>
+    <text x="86" y="162" text-anchor="middle" class="sans num">1</text>
+    <text x="118" y="164" class="serif title">開啟查詢頁</text>
+    <rect x="70" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="84" y="212" class="mono code">driver.get(查詢頁網址)</text>
+    <text x="72" y="258" class="sans note">台鐵「剩餘座位查詢」頁面</text>
+  </g>
+
+  <!-- 2 -->
+  <g>
+    <rect x="360" y="120" width="280" height="170" rx="20" fill="#CFDCCB"/>
+    <circle cx="396" cy="156" r="19" fill="#7F9A83"/>
+    <text x="396" y="162" text-anchor="middle" class="sans num">2</text>
+    <text x="428" y="164" class="serif title">填抵達站</text>
+    <rect x="380" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="394" y="212" class="mono code">endStation</text>
+    <text x="382" y="258" class="sans note">填入 0990-松山</text>
+  </g>
+
+  <!-- 3 -->
+  <g>
+    <rect x="670" y="120" width="280" height="170" rx="20" fill="#CFDCCB"/>
+    <circle cx="706" cy="156" r="19" fill="#7F9A83"/>
+    <text x="706" y="162" text-anchor="middle" class="sans num">3</text>
+    <text x="738" y="164" class="serif title">填出發站</text>
+    <rect x="690" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="704" y="212" class="mono code">startStation</text>
+    <text x="692" y="258" class="sans note">填入 1100</text>
+  </g>
+
+  <!-- 4 -->
+  <g>
+    <rect x="50" y="346" width="280" height="170" rx="20" fill="#F0DDB0"/>
+    <circle cx="86" cy="382" r="19" fill="#D9A441"/>
+    <text x="86" y="388" text-anchor="middle" class="sans num">4</text>
+    <text x="118" y="390" class="serif title">選時段起點</text>
+    <rect x="70" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="84" y="438" class="mono code">startTime1</text>
+    <text x="72" y="484" class="sans note">選 00:00</text>
+  </g>
+
+  <!-- 5 -->
+  <g>
+    <rect x="361.5" y="347.5" width="277" height="167" rx="20" fill="#F5F0E6" stroke="#C96442" stroke-width="3" stroke-dasharray="9 7"/>
+    <circle cx="396" cy="382" r="19" fill="#C96442"/>
+    <text x="396" y="388" text-anchor="middle" class="sans num">5</text>
+    <text x="428" y="390" class="serif title">人機驗證</text>
+    <rect x="380" y="416" width="240" height="34" rx="10" fill="#EBE3D3"/>
+    <text x="394" y="438" class="sans code">最長等 60 秒</text>
+    <text x="382" y="484" class="sans note">需要時由你本人完成</text>
+  </g>
+
+  <!-- 6 -->
+  <g>
+    <rect x="670" y="346" width="280" height="170" rx="20" fill="#E9B9A1"/>
+    <circle cx="706" cy="382" r="19" fill="#C96442"/>
+    <text x="706" y="388" text-anchor="middle" class="sans num">6</text>
+    <text x="738" y="390" class="serif title">按「查詢」</text>
+    <rect x="690" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="704" y="438" class="mono code">searchButton</text>
+    <text x="692" y="484" class="sans note">等按鈕可以點，點一次</text>
+  </g>
+</svg>
