@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" role="img" aria-labelledby="t d">
+  <title id="t">get_train_ticket</title>
+  <desc id="d">Banner: a small train crossing rolling hills under a warm sun.</desc>
+  <defs>
+    <clipPath id="card">
+      <rect x="0" y="0" width="1000" height="360" rx="28"/>
+    </clipPath>
+    <style>
+      .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
+      .sans  { font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <!-- paper -->
+    <rect width="1000" height="360" fill="#F5F0E6"/>
+
+    <!-- sun and clouds -->
+    <circle cx="872" cy="104" r="60" fill="#C96442"/>
+    <g fill="#EBE3D3">
+      <rect x="610" y="78" width="120" height="26" rx="13"/>
+      <rect x="650" y="60" width="64" height="26" rx="13"/>
+      <rect x="770" y="150" width="96" height="22" rx="11"/>
+    </g>
+
+    <!-- hills -->
+    <path d="M500 300 C 580 196, 690 206, 770 262 S 930 214, 1000 244 L1000 360 L500 360 Z" fill="#CFDCCB"/>
+    <path d="M470 330 C 560 250, 640 262, 720 296 S 900 268, 1000 300 L1000 360 L470 360 Z" fill="#7F9A83"/>
+
+    <!-- ground -->
+    <rect x="0" y="304" width="1000" height="56" fill="#EBE3D3"/>
+
+    <!-- track -->
+    <g stroke="#26231E" stroke-linecap="round">
+      <line x1="470" y1="304" x2="1000" y2="304" stroke-width="3"/>
+      <g stroke-width="3" opacity="0.55">
+        <line x1="500" y1="304" x2="494" y2="316"/>
+        <line x1="540" y1="304" x2="534" y2="316"/>
+        <line x1="580" y1="304" x2="574" y2="316"/>
+        <line x1="620" y1="304" x2="614" y2="316"/>
+        <line x1="660" y1="304" x2="654" y2="316"/>
+        <line x1="700" y1="304" x2="694" y2="316"/>
+        <line x1="740" y1="304" x2="734" y2="316"/>
+        <line x1="780" y1="304" x2="774" y2="316"/>
+        <line x1="820" y1="304" x2="814" y2="316"/>
+        <line x1="860" y1="304" x2="854" y2="316"/>
+        <line x1="900" y1="304" x2="894" y2="316"/>
+        <line x1="940" y1="304" x2="934" y2="316"/>
+        <line x1="980" y1="304" x2="974" y2="316"/>
+      </g>
+    </g>
+
+    <!-- train: rear car -->
+    <g>
+      <rect x="556" y="236" width="150" height="58" rx="14" fill="#6F8FA8"/>
+      <rect x="556" y="270" width="150" height="10" fill="#C96442"/>
+      <g fill="#F5F0E6">
+        <rect x="572" y="248" width="30" height="18" rx="5"/>
+        <rect x="610" y="248" width="30" height="18" rx="5"/>
+        <rect x="648" y="248" width="30" height="18" rx="5"/>
+      </g>
+      <circle cx="586" cy="296" r="9" fill="#26231E"/>
+      <circle cx="676" cy="296" r="9" fill="#26231E"/>
+      <circle cx="586" cy="296" r="3" fill="#F5F0E6"/>
+      <circle cx="676" cy="296" r="3" fill="#F5F0E6"/>
+    </g>
+    <!-- coupling -->
+    <rect x="704" y="276" width="14" height="6" fill="#26231E"/>
+    <!-- train: front car with a rounded nose -->
+    <g>
+      <path d="M730 236 H842 C 884 236, 904 262, 906 294 H730 C 722 294, 716 288, 716 280 V250 C 716 242, 722 236, 730 236 Z" fill="#6F8FA8"/>
+      <path d="M716 270 H900 C 902 273, 903 277, 904 280 H716 Z" fill="#C96442"/>
+      <g fill="#F5F0E6">
+        <rect x="732" y="248" width="30" height="18" rx="5"/>
+        <rect x="770" y="248" width="30" height="18" rx="5"/>
+        <path d="M812 248 H846 C 864 248, 876 256, 884 266 H812 Z"/>
+      </g>
+      <circle cx="748" cy="296" r="9" fill="#26231E"/>
+      <circle cx="866" cy="296" r="9" fill="#26231E"/>
+      <circle cx="748" cy="296" r="3" fill="#F5F0E6"/>
+      <circle cx="866" cy="296" r="3" fill="#F5F0E6"/>
+      <circle cx="896" cy="284" r="4" fill="#D9A441"/>
+    </g>
+
+    <!-- small trees -->
+    <g>
+      <rect x="950" y="270" width="4" height="34" fill="#26231E"/>
+      <circle cx="952" cy="262" r="16" fill="#D9A441"/>
+      <rect x="512" y="282" width="4" height="22" fill="#26231E"/>
+      <circle cx="514" cy="276" r="12" fill="#7F9A83"/>
+    </g>
+
+    <!-- text -->
+    <text x="64" y="104" class="sans" font-size="15" font-weight="700" letter-spacing="3" fill="#C96442">PYTHON · SELENIUM · CHROME</text>
+    <text x="62" y="166" class="serif" font-size="50" font-weight="700" fill="#26231E">get_train_ticket</text>
+    <text x="64" y="206" class="sans" font-size="21" fill="#6B655A">台鐵「剩餘座位查詢」的自動填表腳本</text>
+
+    <!-- chips -->
+    <g class="sans" font-size="15" font-weight="600">
+      <rect x="64" y="234" width="104" height="34" rx="17" fill="#F0DDB0"/>
+      <text x="116" y="256" text-anchor="middle" fill="#26231E">Python 3</text>
+      <rect x="180" y="234" width="150" height="34" rx="17" fill="#CFDCCB"/>
+      <text x="255" y="256" text-anchor="middle" fill="#26231E">Selenium ≥ 4.6</text>
+      <rect x="342" y="234" width="96" height="34" rx="17" fill="#C9D8E3"/>
+      <text x="390" y="256" text-anchor="middle" fill="#26231E">Chrome</text>
+    </g>
+  </g>
+</svg>
