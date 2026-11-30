@@ -340,8 +340,19 @@ def open_regular_booking_form(train):
     logger.info("Opened the booking form for %s.", train["name"])
 
 
-def check_regular_booking_form(train, ride_day):
-    """Make sure the form is for the train, date and stations that were asked for."""
+def select_value(field_id, value):
+    """Choose an option of a drop-down list by its value and confirm it was chosen."""
+    select = Select(driver.find_element(By.ID, field_id))
+    if value not in [option.get_attribute("value") for option in select.options]:
+        raise RuntimeError(f"The list {field_id} has no choice {value}")
+    select.select_by_value(value)
+    if select.first_selected_option.get_attribute("value") != value:
+        raise RuntimeError(f"Could not choose {value} in {field_id}")
+    logger.info("Chose %s: %s", field_id, select.first_selected_option.text.strip())
+
+
+def prepare_full_booking_form(train, ride_day):
+    """The usual booking page arrives filled in. Make sure it is for the right train."""
     expected = {
         "trainNoList1": number_of(train),
         "rideDate1": ride_day.strftime("%Y/%m/%d"),
@@ -354,41 +365,72 @@ def check_regular_booking_form(train, ride_day):
             raise RuntimeError(f"The booking form has {field_id} = {found}, expected {value}")
     if driver.find_element(By.ID, "normalQty").get_attribute("value") != str(TICKETS):
         type_into("normalQty", str(TICKETS))
-    logger.info("Booking form checked: train %s, %s, %s to %s, %s ticket(s).",
-                expected["trainNoList1"], expected["rideDate1"], START_STATION, END_STATION, TICKETS)
+    return visible(driver.find_elements(By.CSS_SELECTOR, "#queryForm input[type=submit]"))[0]
+
+
+def prepare_simple_booking_form(train, ride_day):
+    """The 效能版 booking page arrives empty: stations, date and train have to be chosen here.
+
+    The site serves this page in place of the usual one during announced service pauses.
+    """
+    select_value("startStation0", START_STATION.split("-")[0])
+    select_value("endStation0", END_STATION.split("-")[0])
+    select_value("rideDate0", ride_day.strftime("%Y/%m/%d"))
+    type_into("trainNo1", number_of(train))
+    select_value("normalQty0", str(TICKETS))
+    return driver.find_element(By.ID, "submitBtn")
+
+
+def prepare_booking_form(train, ride_day):
+    """Get the booking form ready except for the ID number. Returns the button that sends it."""
+    if driver.find_elements(By.ID, "startStation0"):
+        logger.info("This is the 效能版 booking page.")
+        send_button = prepare_simple_booking_form(train, ride_day)
+    elif driver.find_elements(By.ID, "trainNoList1"):
+        send_button = prepare_full_booking_form(train, ride_day)
+    else:
+        raise RuntimeError(f"Unknown booking page: {driver.current_url}")
+    logger.info("Booking form ready: train %s, %s, %s to %s, %s ticket(s).", number_of(train),
+                ride_day.strftime("%Y/%m/%d"), START_STATION, END_STATION, TICKETS)
+    return send_button
 
 
 def booking_outcome(known_messages):
     """Returns "booked", "rejected" (the form is back) or "unknown"."""
     body_text = hide_id_numbers(driver.find_element(By.TAG_NAME, "body").text)
     log_new_messages(known_messages)
+    if visible(driver.find_elements(By.ID, "pid")):
+        return "rejected"
     if "訂票代碼" in body_text or "訂票成功" in body_text:
         keywords = ("訂票代碼", "訂票成功", "車次", "乘車日期", "座位", "車廂", "付款", "取票", "期限", "票價")
         for line in body_text.splitlines():
             if any(keyword in line for keyword in keywords):
                 logger.info("  %s", " ".join(line.split()))
         return "booked"
-    if visible(driver.find_elements(By.ID, "pid")):
-        return "rejected"
-    logger.info("Now at %s. Page text starts with: %s", driver.current_url, " ".join(body_text.split())[:400])
+    logger.info("Now at %s. Page text starts with: %s", driver.current_url, " ".join(body_text.split())[:600])
     return "unknown"
 
 
-def send_regular_booking_form(train, ride_day):
+def send_booking_form(train, ride_day, dry_run=False):
     """Fill what is still missing in the booking form and send it.
 
-    Returns "booked", "rejected", "timeout" or "unknown". The form is never
-    sent a second time when the outcome of the first time is unknown.
+    Returns "booked", "rejected", "timeout", "unknown" or "dry run". The form is
+    never sent a second time when the outcome of the first time is unknown.
     """
     id_number = os.environ.get(ID_ENV_VAR, "").strip()
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        check_regular_booking_form(train, ride_day)
+        send_button = prepare_booking_form(train, ride_day)
         id_field = driver.find_element(By.ID, "pid")
-        send_button = visible(driver.find_elements(By.CSS_SELECTOR, "#queryForm input[type=submit]"))[0]
         known_messages = page_messages()
 
         if id_number:
             type_into("pid", id_number, secret=True)
+        if dry_run:
+            driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", send_button)
+            logger.info("Dry run: the form is filled and was not sent.")
+            return "dry run"
+
+        if id_number:
             state = wait_for_person_to_type_code()
             if state == "timeout":
                 logger.error("Nobody typed the verification code in time.")
@@ -417,6 +459,9 @@ def send_regular_booking_form(train, ride_day):
             return outcome
         logger.warning("The booking form was not accepted (attempt %s of %s).", attempt, MAX_ATTEMPTS)
         wait_for_page_to_settle("pid")
+        if id_number and not visible(driver.find_elements(By.ID, "verifyCode")):
+            # Sending the same form again would get the same answer.
+            return "rejected"
     return "rejected"
 
 
@@ -459,6 +504,8 @@ def parse_arguments():
                         help="skip the regular seats and go straight to the 騰雲座艙 form")
     parser.add_argument("--query-only", action="store_true",
                         help="list the trains and stop before any booking form")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="fill the booking form but do not send it")
     return parser.parse_args()
 
 
@@ -494,9 +541,11 @@ def run(arguments):
         train = regular[0]
         logger.info("Booking a regular seat on %s (%s -> %s).", train["name"], train["departure"], train["arrival"])
         open_regular_booking_form(train)
-        outcome = send_regular_booking_form(train, ride_day)
+        outcome = send_booking_form(train, ride_day, dry_run=arguments.dry_run)
         if outcome == "booked":
             logger.info("Booked. The details are in the Chrome window.")
+            return True
+        if outcome == "dry run":
             return True
         logger.error("Regular seat not booked (%s). Check the Chrome window.", outcome)
         return False
