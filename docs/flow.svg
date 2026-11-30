@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="t d">
   <title id="t">執行流程</title>
-  <desc id="d">Six steps of train_ticket.py in execution order: open the query page, fill the destination station, fill the departure station, select the start time, human verification, click the search button.</desc>
+  <desc id="d">Six steps of train_ticket.py in execution order: work out the ride date, query the remaining seats, verification code typed by a person when the page asks for it, pick a train, open the booking form, send the booking.</desc>
   <defs>
     <style>
       .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
@@ -35,10 +35,10 @@
     <rect x="50" y="120" width="280" height="170" rx="20" fill="#C9D8E3"/>
     <circle cx="86" cy="156" r="19" fill="#6F8FA8"/>
     <text x="86" y="162" text-anchor="middle" class="sans num">1</text>
-    <text x="118" y="164" class="serif title">開啟查詢頁</text>
+    <text x="118" y="164" class="serif title">算出乘車日</text>
     <rect x="70" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="84" y="212" class="mono code">driver.get(查詢頁網址)</text>
-    <text x="72" y="258" class="sans note">台鐵「剩餘座位查詢」頁面</text>
+    <text x="84" y="212" class="sans code">已開賣的最後一個週六</text>
+    <text x="72" y="258" class="sans note">例：11/30 執行，查 12/26</text>
   </g>
 
   <!-- 2 -->
@@ -46,21 +46,21 @@
     <rect x="360" y="120" width="280" height="170" rx="20" fill="#CFDCCB"/>
     <circle cx="396" cy="156" r="19" fill="#7F9A83"/>
     <text x="396" y="162" text-anchor="middle" class="sans num">2</text>
-    <text x="428" y="164" class="serif title">填抵達站</text>
+    <text x="428" y="164" class="serif title">查剩餘座位</text>
     <rect x="380" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="394" y="212" class="mono code">endStation</text>
-    <text x="382" y="258" class="sans note">填入 1100-中壢</text>
+    <text x="394" y="212" class="mono code">臺北 → 中壢 09:00–11:00</text>
+    <text x="382" y="258" class="sans note">台鐵「剩餘座位查詢」頁面</text>
   </g>
 
   <!-- 3 -->
   <g>
-    <rect x="670" y="120" width="280" height="170" rx="20" fill="#CFDCCB"/>
-    <circle cx="706" cy="156" r="19" fill="#7F9A83"/>
+    <rect x="671.5" y="121.5" width="277" height="167" rx="20" fill="#F5F0E6" stroke="#C96442" stroke-width="3" stroke-dasharray="9 7"/>
+    <circle cx="706" cy="156" r="19" fill="#C96442"/>
     <text x="706" y="162" text-anchor="middle" class="sans num">3</text>
-    <text x="738" y="164" class="serif title">填出發站</text>
-    <rect x="690" y="190" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="704" y="212" class="mono code">startStation</text>
-    <text x="692" y="258" class="sans note">填入 1000-臺北</text>
+    <text x="738" y="164" class="serif title">驗證碼</text>
+    <rect x="690" y="190" width="240" height="34" rx="10" fill="#EBE3D3"/>
+    <text x="704" y="212" class="sans code">最長等 180 秒</text>
+    <text x="692" y="258" class="sans note">頁面要求時由你本人輸入</text>
   </g>
 
   <!-- 4 -->
@@ -68,21 +68,21 @@
     <rect x="50" y="346" width="280" height="170" rx="20" fill="#F0DDB0"/>
     <circle cx="86" cy="382" r="19" fill="#D9A441"/>
     <text x="86" y="388" text-anchor="middle" class="sans num">4</text>
-    <text x="118" y="390" class="serif title">選時段起點</text>
+    <text x="118" y="390" class="serif title">挑車次</text>
     <rect x="70" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="84" y="438" class="mono code">startTime1</text>
-    <text x="72" y="484" class="sans note">選 00:00</text>
+    <text x="84" y="438" class="mono code">自強(3000)</text>
+    <text x="72" y="484" class="sans note">11:00 前出發、有座位的第一班</text>
   </g>
 
   <!-- 5 -->
   <g>
-    <rect x="361.5" y="347.5" width="277" height="167" rx="20" fill="#F5F0E6" stroke="#C96442" stroke-width="3" stroke-dasharray="9 7"/>
-    <circle cx="396" cy="382" r="19" fill="#C96442"/>
+    <rect x="360" y="346" width="280" height="170" rx="20" fill="#F0DDB0"/>
+    <circle cx="396" cy="382" r="19" fill="#D9A441"/>
     <text x="396" y="388" text-anchor="middle" class="sans num">5</text>
-    <text x="428" y="390" class="serif title">人機驗證</text>
-    <rect x="380" y="416" width="240" height="34" rx="10" fill="#EBE3D3"/>
-    <text x="394" y="438" class="sans code">最長等 180 秒</text>
-    <text x="382" y="484" class="sans note">需要時由你本人完成</text>
+    <text x="428" y="390" class="serif title">開訂票表單</text>
+    <rect x="380" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
+    <text x="394" y="438" class="sans code">一般座優先</text>
+    <text x="382" y="484" class="sans note">沒有一般座就開騰雲座艙表單</text>
   </g>
 
   <!-- 6 -->
@@ -90,9 +90,9 @@
     <rect x="670" y="346" width="280" height="170" rx="20" fill="#E9B9A1"/>
     <circle cx="706" cy="382" r="19" fill="#C96442"/>
     <text x="706" y="388" text-anchor="middle" class="sans num">6</text>
-    <text x="738" y="390" class="serif title">按「查詢」</text>
+    <text x="738" y="390" class="serif title">送出訂票</text>
     <rect x="690" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="704" y="438" class="mono code">searchButton</text>
-    <text x="692" y="484" class="sans note">等按鈕可以點，點一次</text>
+    <text x="704" y="438" class="mono code">身分證字號 TRA_PID</text>
+    <text x="692" y="484" class="sans note">沒設定就由你本人輸入後送出</text>
   </g>
 </svg>
