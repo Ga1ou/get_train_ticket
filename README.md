@@ -32,21 +32,25 @@
 
 ### 身分證字號
 
-訂票表單需要身分證字號。腳本不把它寫在程式或 repo 裡，而是讀環境變數 `TRA_PID`：
+訂票表單需要身分證字號。腳本不把它寫在程式或 repo 裡，而是從下面兩個地方讀，先找到的算數：
 
-| `TRA_PID` | 一般座訂票表單 | 騰雲座艙表單 |
+1. 環境變數 `TRA_PID`
+2. 檔案 `.env/id.txt` 的第一行（`.env/` 已列在 `.gitignore`，不會被 commit）
+
+| 身分證字號 | 一般座訂票表單 | 騰雲座艙表單 |
 | --- | --- | --- |
 | 沒設定 | 你在 Chrome 視窗輸入身分證字號（和驗證碼），自己按「訂票」。腳本最長等 600 秒，再讀結果。 | 腳本填好其他欄位，你輸入身分證字號後按「查詢」，接下來自己操作。 |
 | 有設定 | 腳本填身分證字號；頁面要求驗證碼時等你輸入，然後腳本按「訂票」。 | 腳本填好所有欄位，你按「查詢」，接下來自己操作。 |
 
-設定方式（Windows，設定後要重開終端機）：
+設定方式：在專案資料夾建立 `.env` 資料夾，裡面放一個 `id.txt`，內容只有身分證字號。Windows 檔案總管預設不顯示副檔名，存檔後確認檔名不是 `id.txt.txt`。
 
-```powershell
-# Store the ID number for the current Windows user
-setx TRA_PID "你的身分證字號"
-```
+設定之後，只要頁面沒要求驗證碼，腳本就會自己訂到票，不會再問你。訂了票要在台鐵規定的期限內付款取票。
 
-設了 `TRA_PID` 之後，只要頁面沒要求驗證碼，腳本就會自己訂到票，不會再問你。訂了票要在台鐵規定的期限內付款取票。
+### 不會重複訂票
+
+腳本每訂到一張票，就在 `logs/booked.txt` 記一行（乘車日、車次、訂票代碼、訂票時間）。再次執行時，如果這個乘車日已經有紀錄，腳本不開瀏覽器，直接結束。要同一天再訂一張，加 `--again`。
+
+這份紀錄只知道這支腳本訂過的票。你在台鐵網站或 App 自己訂的、或取消掉的，它不知道。
 
 ## 架構
 
@@ -92,6 +96,9 @@ python train_ticket.py --query-only
 # Fill the booking form but do not send it
 python train_ticket.py --dry-run
 
+# Book even when this ride date is already on record
+python train_ticket.py --again
+
 # Use a ride date of your own instead of the latest Saturday
 python train_ticket.py 2026/12/26
 
@@ -99,7 +106,7 @@ python train_ticket.py 2026/12/26
 python train_ticket.py --business
 ```
 
-每次執行的紀錄會印在終端機，也會寫進 `logs/train_ticket.log`。身分證字號不會出現在紀錄裡。
+每次執行的紀錄會印在終端機，也會寫進 `logs/train_ticket.log`。身分證字號不會出現在紀錄裡。`logs/` 也不會被 commit。
 
 ## 每週一自動執行（Windows）
 
@@ -116,7 +123,8 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 
 - 排程用登入中的使用者執行，Chrome 視窗會出現在桌面上。
 - 排定的時間電腦沒開，下次開機登入後會補跑。週二到週四補跑，算出來的還是同一個週六。
-- 頁面要求驗證碼、或沒設定 `TRA_PID` 時，要有人在電腦前才訂得到票。
+- 頁面要求驗證碼、或沒設定身分證字號時，要有人在電腦前才訂得到票。
+- 設了身分證字號之後，排程每週一都會真的訂一張票。哪一週不搭車，要自己取消訂位，或先把排程移除。
 
 ## 目前寫在程式裡的條件
 
@@ -145,6 +153,10 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 - 一般的訂票頁：按 193 次的「訂票」，開出訂票表單，表單上的車次、日期、起訖站、張數都核對正確。沒有送出。
 - 效能版訂票頁：22:00 在暫停服務時段實際訂到 193 次一張一般座。腳本設了 `TRA_PID`，自己填表、按「訂票」，並從完成頁讀到「訂票成功」、訂票代碼和付款期限。那一次訂票頁沒有要求驗證碼。
 - 查詢頁的驗證碼：由人輸入並按 Enter 送出，腳本接著讀結果。
+- 查詢頁的驗證碼打錯：頁面回「驗證碼驗證失敗」，腳本當成查詢沒被接受，從頭重來，不會誤判成沒有座位。
+- 查詢被接受但沒有車次（查半夜的時段）：頁面回「查無資料」，腳本才當成沒有座位。
+- 身分證字號從 `.env/id.txt` 讀出並填進訂票表單（用 `--dry-run`，沒有送出）。
+- 同一個乘車日已有訂票紀錄時，腳本不開瀏覽器就結束。
 - 用 `--business` 開騰雲座艙表單，起訖站、日期、時段都填進去了。
 
 還沒跑過的部分：
@@ -152,7 +164,7 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 - 在一般的訂票頁送出訂票。
 - 訂票頁要求驗證碼的情況。
 - 人輸入驗證碼後不按 Enter、由腳本代按按鈕的那一段。
-- 沒設定 `TRA_PID`、由人輸入身分證字號並按「訂票」之後，腳本讀結果的那一段。
+- 沒設定身分證字號、由人輸入並按「訂票」之後，腳本讀結果的那一段。
 - 騰雲座艙按「查詢」之後的頁面。腳本只填表單，後面的步驟沒有寫。
 - 排程實際在週一被觸發的那一次。
 
@@ -166,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 - 腳本結束後瀏覽器視窗不會自動關閉，要自己關。
 - 執行到一半把 Chrome 視窗關掉，腳本會停下來並在紀錄裡寫一行說明，不會再開新視窗。
 - 送出訂票後如果看不出結果（既不是訂票完成頁，也不是退回的表單），腳本不會再送第二次，避免重複訂票。
-- 設了 `TRA_PID` 時，訂票表單被退回而頁面又沒有要求驗證碼，腳本就停下來，不會把同一張表單再送一次。
+- 設了身分證字號時，訂票表單被退回而頁面又沒有要求驗證碼，腳本就停下來，不會把同一張表單再送一次。
 
 ## 檔案
 
@@ -180,4 +192,15 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
     ├── hero.svg
     ├── flow.svg
     └── architecture.svg
+```
+
+只存在你的電腦上、不進 git 的檔案：
+
+```text
+.
+├── .env
+│   └── id.txt          身分證字號
+└── logs
+    ├── train_ticket.log  每次執行的紀錄
+    └── booked.txt        訂過的票
 ```

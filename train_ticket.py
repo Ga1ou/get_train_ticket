@@ -46,9 +46,11 @@ BOOKING_DAYS_AHEAD = 28
 FRIDAY = 4
 FRIDAY_EXTRA_DAYS = 2
 
-# The ID number is read from this environment variable so it is never stored
-# in the repository. Without it, a person types the ID in the Chrome window.
+# The ID number is never stored in the repository. It is read from this
+# environment variable, or else from the first line of the file below, which
+# git ignores. Without either, a person types the ID in the Chrome window.
 ID_ENV_VAR = "TRA_PID"
+ID_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env", "id.txt")
 
 # ---- How patient to be -------------------------------------------------------
 MAX_ATTEMPTS = 5            # how many times to start over when a page does not accept the form
@@ -58,8 +60,11 @@ PERSON_WAIT_SECONDS = 600   # how long to wait for a person to fill and send the
 TYPING_PAUSE_SECONDS = 2.5  # the code counts as finished when it stops changing for this long
 
 QUERY_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime"
+NO_RESULT_TEXT = "查無資料"  # shown by the result page when no train has seats
 BUSINESS_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip125/query"
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "train_ticket.log")
+# One line per booking the script made, so that a second run does not book the same date again.
+BOOKED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "booked.txt")
 
 logger = logging.getLogger("train_ticket")
 driver = None
@@ -83,6 +88,47 @@ def latest_bookable_ride_day(today):
     days_ahead = BOOKING_DAYS_AHEAD + (FRIDAY_EXTRA_DAYS if today.weekday() == FRIDAY else 0)
     last_day_on_sale = today + timedelta(days=days_ahead)
     return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - RIDE_WEEKDAY) % 7)
+
+
+def read_id_number():
+    """The ID number from the environment variable, else from the ID file, else an empty string."""
+    from_environment = os.environ.get(ID_ENV_VAR, "").strip()
+    if from_environment:
+        return from_environment
+    try:
+        with open(ID_FILE, encoding="utf-8-sig") as file:
+            lines = [line.strip() for line in file if line.strip()]
+    except FileNotFoundError:
+        return ""
+    return lines[0] if lines else ""
+
+
+def recorded_booking(ride_day):
+    """The record of a booking this script already made for the ride date, or None."""
+    try:
+        with open(BOOKED_FILE, encoding="utf-8") as file:
+            lines = [line.strip() for line in file if line.strip()]
+    except FileNotFoundError:
+        return None
+    wanted = ride_day.strftime("%Y/%m/%d")
+    for line in lines:
+        if line.split("\t")[0] == wanted:
+            return line.replace("\t", ", ")
+    return None
+
+
+def record_booking(ride_day, train, booking_code):
+    """Remember a booking: ride date, train, booking code and when it was made."""
+    os.makedirs(os.path.dirname(BOOKED_FILE), exist_ok=True)
+    with open(BOOKED_FILE, "a", encoding="utf-8") as file:
+        file.write("\t".join([ride_day.strftime("%Y/%m/%d"), train["name"], "code " + (booking_code or "unknown"),
+                              "booked " + datetime.now().strftime("%Y-%m-%d %H:%M")]) + "\n")
+
+
+def booking_code_on_page():
+    """The booking code shown on the page after a successful booking, or None."""
+    match = re.search(r"訂票代碼\D{0,10}(\d{5,})", driver.find_element(By.TAG_NAME, "body").text)
+    return match.group(1) if match else None
 
 
 def browser_was_closed(error):
@@ -297,8 +343,10 @@ def query_trains(ride_day):
     trains = read_trains()
     if trains:
         return trains
-    if "/search" in driver.current_url and not visible(driver.find_elements(By.ID, "verifyCode")):
-        return []  # the query was accepted and no train has seats
+    # An accepted query without any train says so. Anything else is a refusal,
+    # for example a wrong verification code, and must not be read as "no seats".
+    if any(NO_RESULT_TEXT in message for message in page_messages()):
+        return []
     return None
 
 
@@ -417,7 +465,7 @@ def send_booking_form(train, ride_day, dry_run=False):
     Returns "booked", "rejected", "timeout", "unknown" or "dry run". The form is
     never sent a second time when the outcome of the first time is unknown.
     """
-    id_number = os.environ.get(ID_ENV_VAR, "").strip()
+    id_number = read_id_number()
     for attempt in range(1, MAX_ATTEMPTS + 1):
         send_button = prepare_booking_form(train, ride_day)
         id_field = driver.find_element(By.ID, "pid")
@@ -441,8 +489,8 @@ def send_booking_form(train, ride_day, dry_run=False):
         else:
             driver.execute_script(
                 "arguments[0].scrollIntoView({block: 'center'}); arguments[0].focus();", id_field)
-            logger.info(">>> %s is not set. In the Chrome window: type your ID number%s, then press 訂票 "
-                        "(waiting up to %s s).", ID_ENV_VAR,
+            logger.info(">>> No ID number is set. In the Chrome window: type your ID number%s, then press 訂票 "
+                        "(waiting up to %s s).",
                         " and the verification code" if visible(driver.find_elements(By.ID, "verifyCode")) else "",
                         PERSON_WAIT_SECONDS)
 
@@ -470,7 +518,7 @@ def fill_business_form(ride_day, business_trains):
     driver.get(BUSINESS_URL)
     wait_for_page_to_settle("pid")
     close_cookie_banner()
-    id_number = os.environ.get(ID_ENV_VAR, "").strip()
+    id_number = read_id_number()
     if id_number:
         type_into("pid", id_number, secret=True)
     type_into("startStation1", START_STATION)
@@ -506,18 +554,15 @@ def parse_arguments():
                         help="list the trains and stop before any booking form")
     parser.add_argument("--dry-run", action="store_true",
                         help="fill the booking form but do not send it")
+    parser.add_argument("--again", action="store_true",
+                        help="book even when a booking for this ride date is already on record")
     return parser.parse_args()
 
 
-def run(arguments):
+def run(arguments, ride_day):
     """Returns True when a ticket was booked or a filled form was handed to the person."""
-    if arguments.ride_date:
-        ride_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date()
-    else:
-        ride_day = latest_bookable_ride_day(date.today())
-    logger.info("Ride date: %s (%s). Looking for %s from %s to %s, leaving %s or later and before %s.",
-                ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"), TRAIN_TYPE,
-                START_STATION, END_STATION, WINDOW_START, WINDOW_END)
+    logger.info("ID number: %s.", "set, the script types it" if read_id_number()
+                else "not set, a person types it in the Chrome window")
 
     trains = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -543,6 +588,7 @@ def run(arguments):
         open_regular_booking_form(train)
         outcome = send_booking_form(train, ride_day, dry_run=arguments.dry_run)
         if outcome == "booked":
+            record_booking(ride_day, train, booking_code_on_page())
             logger.info("Booked. The details are in the Chrome window.")
             return True
         if outcome == "dry run":
@@ -562,6 +608,21 @@ def main():
     global driver
     set_up_logging()
     arguments = parse_arguments()
+    if arguments.ride_date:
+        ride_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date()
+    else:
+        ride_day = latest_bookable_ride_day(date.today())
+    logger.info("Ride date: %s (%s). Looking for %s from %s to %s, leaving %s or later and before %s.",
+                ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"), TRAIN_TYPE,
+                START_STATION, END_STATION, WINDOW_START, WINDOW_END)
+
+    # Running the script twice must not book twice.
+    earlier_booking = recorded_booking(ride_day)
+    may_book = not (arguments.query_only or arguments.dry_run)
+    if earlier_booking and may_book and not arguments.again:
+        logger.info("Already booked for this date: %s. Nothing to do. Use --again to book one more.",
+                    earlier_booking)
+        return 0
 
     # Use default Chrome binary; Selenium Manager (Selenium >= 4.6) selects the driver.
     chrome_options = Options()
@@ -569,7 +630,7 @@ def main():
     chrome_options.add_experimental_option("detach", True)
     driver = webdriver.Chrome(options=chrome_options)
     try:
-        return 0 if run(arguments) else 1
+        return 0 if run(arguments, ride_day) else 1
     except (WebDriverException, RuntimeError) as error:
         if browser_was_closed(error):
             logger.error("The Chrome window was closed before the script finished. Nothing more was done.")

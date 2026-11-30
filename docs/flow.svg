@@ -92,7 +92,7 @@
     <text x="706" y="388" text-anchor="middle" class="sans num">6</text>
     <text x="738" y="390" class="serif title">送出訂票</text>
     <rect x="690" y="416" width="240" height="34" rx="10" fill="#F5F0E6"/>
-    <text x="704" y="438" class="mono code">身分證字號 TRA_PID</text>
+    <text x="704" y="438" class="mono code">讀 .env/id.txt 的身分證字號</text>
     <text x="692" y="484" class="sans note">沒設定就由你本人輸入後送出</text>
   </g>
 </svg>
