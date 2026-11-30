@@ -24,6 +24,8 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
+    InvalidSessionIdException,
+    NoSuchWindowException,
     StaleElementReferenceException,
     TimeoutException,
     WebDriverException,
@@ -81,6 +83,15 @@ def latest_bookable_ride_day(today):
     days_ahead = BOOKING_DAYS_AHEAD + (FRIDAY_EXTRA_DAYS if today.weekday() == FRIDAY else 0)
     last_day_on_sale = today + timedelta(days=days_ahead)
     return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - RIDE_WEEKDAY) % 7)
+
+
+def browser_was_closed(error):
+    """True when the error means the Chrome window is gone, for example closed by the person."""
+    if isinstance(error, (InvalidSessionIdException, NoSuchWindowException)):
+        return True
+    message = str(getattr(error, "msg", "") or "")
+    return any(sign in message for sign in ("target frame detached", "not connected to DevTools",
+                                            "disconnected:", "chrome not reachable"))
 
 
 def hide_id_numbers(text):
@@ -510,9 +521,12 @@ def main():
     driver = webdriver.Chrome(options=chrome_options)
     try:
         return 0 if run(arguments) else 1
-    except (WebDriverException, RuntimeError):
-        # logger.exception also prints the traceback, which shows the failing line
-        logger.exception("Script stopped because of an error.")
+    except (WebDriverException, RuntimeError) as error:
+        if browser_was_closed(error):
+            logger.error("The Chrome window was closed before the script finished. Nothing more was done.")
+        else:
+            # logger.exception also prints the traceback, which shows the failing line
+            logger.exception("Script stopped because of an error.")
         return 1
 
 
