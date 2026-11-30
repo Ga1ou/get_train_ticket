@@ -1,18 +1,14 @@
-<p align="center">
-  <img src="docs/hero.svg" alt="get_train_ticket" width="100%">
-</p>
+![get_train_ticket 首圖](docs/hero.svg)
 
 # get_train_ticket
 
-用 Python 和 Selenium 自動打開台鐵「剩餘座位查詢」頁面，填好起訖站與時段，再按下「查詢」的小腳本。
+用 Python 和 Selenium 自動打開台鐵「剩餘座位查詢」頁面，填好起訖站與時段起點，再按下「查詢」的小腳本。
 
 > 這支腳本只做「查詢」。選車次、填身分證字號、送出訂票都不在程式裡。
 
 ## 它做了什麼
 
-<p align="center">
-  <img src="docs/flow.svg" alt="執行流程：開啟查詢頁、填抵達站、填出發站、選時段起點、人機驗證、按查詢" width="100%">
-</p>
+![執行流程圖](docs/flow.svg)
 
 | 步驟 | 程式做的事 | 網頁欄位 |
 | :-: | --- | --- |
@@ -31,9 +27,7 @@ https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime
 
 ## 架構
 
-<p align="center">
-  <img src="docs/architecture.svg" alt="架構：train_ticket.py 呼叫 Selenium，Selenium 透過 chromedriver 操作 Chrome，Chrome 連到台鐵網站" width="100%">
-</p>
+![架構圖](docs/architecture.svg)
 
 - `train_ticket.py`：你的腳本，決定要填什麼、按什麼。
 - Selenium：Python 函式庫，把腳本的動作轉成 WebDriver 指令。
@@ -66,6 +60,7 @@ python3 train_ticket.py
 | 抵達站 | `0990-松山` | `send_keys("0990-松山")` |
 | 出發站 | `1100` | `send_keys("1100")` |
 | 時段起點 | `00:00` | `select_by_value("00:00")` |
+| 時段迄點 | 程式沒有設定 | — |
 | 乘車日期 | 程式沒有設定 | — |
 
 要換查詢條件，直接改 `train_ticket.py` 裡對應的那一行。
@@ -75,9 +70,11 @@ python3 train_ticket.py
 記錄日期：2026-11-30
 
 - 已測過：用本機的假表單頁跑完整支腳本，站名和時段都有填進去，「查詢」按鈕被點了一次。這個測試沒有連到台鐵網站。
-- 還沒測過：在現行的台鐵頁面上實際執行。
-- 人機驗證那一段（流程圖的虛線框）是原始程式碼，沒有修改。2026-11-30 用非瀏覽器的方式抓取查詢頁時，頁面顯示的是圖片驗證碼輸入框，沒有看到勾選框；用瀏覽器打開時是否相同，還沒確認。
-- `searchButton` 這個 id 沿用原始程式碼，還沒對照現行頁面。
+- 還沒測過：在台鐵頁面上實際執行這支腳本。
+- 人機驗證那一段（流程圖的虛線框）是照「勾選框」的做法寫的原始程式碼，沒有修改。2026-11-30 用瀏覽器打開查詢頁時，頁面上沒有勾選框，顯示的是「因 v3 驗證未通過，請輸入驗證碼」和圖片驗證碼輸入框。不同的瀏覽器看到的驗證方式可能不同。
+- 時段：頁面說明一次最多查 8 小時。程式只把起點設成 `00:00`，迄點沒有設定；2026-11-30 打開頁面時，迄點預設是 23:59。
+- 乘車日期：程式沒有設定；2026-11-30 打開頁面時，日期欄預設是當天。
+- `startStation`、`endStation`、`startTime1`、`searchButton` 這幾個 id 沿用原始程式碼，還沒對照現行頁面。
 - 程式結尾的 `driver.quit()` 目前是註解狀態。
 
 ## 檔案
