@@ -110,6 +110,8 @@ python train_ticket.py --business
 
 ## 不裝 Python：下載 exe（Windows）
 
+![下載與使用](docs/download.svg)
+
 給不想裝 Python 的人用。電腦上仍然要有 Google Chrome。
 
 1. 到這個 repo 的 [Releases](../../releases/latest) 頁面，下載 `get_train_ticket.exe`。
@@ -125,6 +127,10 @@ exe 做的事和 `python train_ticket.py` 完全一樣，日期、車站、時�
 # Fill the booking form but do not send it
 .\get_train_ticket.exe --dry-run
 ```
+
+### 發布新版 exe
+
+![發布流程](docs/release.svg)
 
 exe 由 GitHub Actions 自動打包：推一個 `v` 開頭的 tag（例如 `v1.0.0`），`.github/workflows/build-exe.yml` 就會在 Windows 上用 PyInstaller 打包，並把 exe 掛到同名的 Release。
 
@@ -223,7 +229,9 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 └── docs
     ├── hero.svg
     ├── flow.svg
-    └── architecture.svg
+    ├── architecture.svg
+    ├── download.svg
+    └── release.svg
 ```
 
 只存在你的電腦上、不進 git 的檔案：
