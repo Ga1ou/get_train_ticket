@@ -235,6 +235,18 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 - 送出訂票後如果看不出結果（既不是訂票完成頁，也不是退回的表單），腳本不會再送第二次，避免重複訂票。
 - 設了身分證字號時，訂票表單被退回而頁面又沒有要求驗證碼，腳本就停下來，不會把同一張表單再送一次。
 
+## 測試
+
+```bash
+# Run the tests (no browser needed)
+python -m unittest discover -s tests -v
+```
+
+測試涵蓋不需要瀏覽器的部分：乘車日怎麼算、`settings.ini` 的讀寫與檢查、挑哪一班車、訂票紀錄、車站代碼表。
+實際在台鐵網站上操作的部分沒有自動測試，改了之後要用 `--dry-run` 自己跑一次。
+
+每次推到 `master` 或開 PR，GitHub Actions 會自動跑這些測試（`.github/workflows/tests.yml`）。
+
 ## 檔案
 
 ```text
@@ -243,6 +255,8 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 ├── train_ticket.py
 ├── settings_window.py       選路線的視窗
 ├── stations.py              車站代碼表
+├── tests
+│   └── test_train_ticket.py 自動測試
 ├── register_weekly_task.ps1
 ├── requirements.txt
 ├── requirements-build.txt   打包 exe 才需要的套件
@@ -251,7 +265,8 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 ├── .github
 │   ├── dependabot.yml      有新版套件時自動開 PR
 │   └── workflows
-│       └── build-exe.yml   打包 exe 的 GitHub Actions
+│       ├── build-exe.yml   打包 exe 的 GitHub Actions
+│       └── tests.yml       自動測試
 ├── .gitignore
 └── docs
     ├── hero.svg
