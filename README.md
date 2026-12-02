@@ -118,10 +118,31 @@ python train_ticket.py --business
 2. 放進一個自己的資料夾（例如桌面上的 `train`），不要直接在下載資料夾裡執行。
 3. 要讓程式自己填身分證字號的話，在同一個資料夾建立 `.env` 資料夾，裡面放 `id.txt`。不放也可以，到時候自己在 Chrome 視窗輸入。
 4. 按兩下 `get_train_ticket.exe`。第一次執行 Windows 會跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。這是因為 exe 沒有付費的數位簽章。
+5. 在跳出的視窗選車站、星期、時間，按「開始」。Chrome 會自己打開。
 
 紀錄檔會寫在 exe 旁邊的 `logs` 資料夾。跑完之後黑色視窗會停住，按 Enter 才關閉。
 
-exe 做的事和 `python train_ticket.py` 完全一樣，日期、車站、時段都是「目前寫在程式裡的條件」那一節列的值。要加參數（例如 `--dry-run`）就從終端機執行：
+### 選路線的視窗
+
+![選路線的視窗](docs/settings.svg)
+
+exe 每次執行都會先開這個視窗，裡面是上次選的值。
+
+| 欄位 | 可以選什麼 |
+| --- | --- |
+| 出發站、抵達站 | 台鐵訂票網站列出的 240 個車站。打一兩個字，清單會縮小；打「台北」也找得到「臺北」。 |
+| 出發時間從、到 | 每半小時一格。挑的是出發時間在這段裡最早的一班，「到」那一刻不算。 |
+| 星期幾搭車 | 週一到週日。乘車日是目前開賣的最後一個那一天，視窗下方會顯示日期。 |
+| 張數 | 1 到 6 張。 |
+| 車種 | 自強(3000)，或不限車種。 |
+| 只試填，不要真的送出訂票 | 勾了就只把訂票表單填好，不送出。 |
+
+- 按「開始」之後，選的值會存到 exe 旁邊的 `settings.ini`。這個檔案可以用記事本改，刪掉就回到預設值。
+- 這個乘車日已經訂過的話，會先問你要不要再訂一張。
+- 不想看到視窗（例如排程自動執行）：加 `--no-window`，直接用 `settings.ini` 的值。
+- 用 `python train_ticket.py` 執行時預設不開視窗，加 `--setup` 才開；`settings.ini` 一樣會讀。
+
+要加參數就從終端機執行：
 
 ```powershell
 # Fill the booking form but do not send it
@@ -158,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 - 頁面要求驗證碼、或沒設定身分證字號時，要有人在電腦前才訂得到票。
 - 設了身分證字號之後，排程每週一都會真的訂一張票。哪一週不搭車，要自己取消訂位，或先把排程移除。
 
-## 目前寫在程式裡的條件
+## 預設的條件
 
 都在 `train_ticket.py` 開頭：
 
@@ -173,7 +194,9 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 | 星期幾 | 週六 | `RIDE_WEEKDAY = 5` |
 | 開賣天數 | 乘車日前 28 天；週五多開放隔週的週六、週日 | `BOOKING_DAYS_AHEAD = 28` |
 
-站名要寫成「站碼-站名」，例如 `1000-臺北`。
+站名要寫成「站碼-站名」，例如 `1000-臺北`。全部的站碼在 `stations.py`，是 2026-12-02 從台鐵「剩餘座位查詢」頁抄下來的。
+
+有 `settings.ini` 時，以 `settings.ini` 的值為準（見上面「選路線的視窗」）。
 
 ## 現況與已知限制
 
@@ -218,6 +241,8 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 .
 ├── README.md
 ├── train_ticket.py
+├── settings_window.py       選路線的視窗
+├── stations.py              車站代碼表
 ├── register_weekly_task.ps1
 ├── requirements.txt
 ├── LICENSE
@@ -231,7 +256,8 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
     ├── flow.svg
     ├── architecture.svg
     ├── download.svg
-    └── release.svg
+    ├── release.svg
+    └── settings.svg
 ```
 
 只存在你的電腦上、不進 git 的檔案：
@@ -240,6 +266,7 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 .
 ├── .env
 │   └── id.txt          身分證字號
+├── settings.ini        視窗裡選的路線
 └── logs
     ├── train_ticket.log  每次執行的紀錄
     └── booked.txt        訂過的票

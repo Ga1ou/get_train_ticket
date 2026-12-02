@@ -1,14 +1,19 @@
-"""Find a Saturday-morning 自強(3000) train on the Taiwan Railway site and book it.
+"""Find a train on the Taiwan Railway site and book it.
 
 Run it on Monday (or any day): it picks the latest Saturday that is open for
 booking, looks for 自強(3000) trains in the time window, and opens the booking
 form for the first one with regular seats. When no regular seat is listed it
 opens the 騰雲座艙 (business class) form instead.
 
+The stations, weekday, time window, train type and number of tickets below are
+the defaults. A person can change them in the settings window (--setup, or
+every run of the .exe), which saves them in settings.ini.
+
 The script never reads or solves the verification picture. When the page shows
 one, a person types the code in the Chrome window.
 """
 import argparse
+import configparser
 import logging
 import os
 import re
@@ -36,7 +41,7 @@ START_STATION = "1000-臺北"
 END_STATION = "1100-中壢"
 WINDOW_START = "09:00"      # earliest departure
 WINDOW_END = "11:00"        # departures must be before this time
-TRAIN_TYPE = "自強(3000)"
+TRAIN_TYPE = "自強(3000)"    # start of the train name; "" takes any train type
 TICKETS = 1
 RIDE_WEEKDAY = 5            # Monday is 0, so 5 is Saturday
 
@@ -50,6 +55,10 @@ FRIDAY_EXTRA_DAYS = 2
 # points into a temporary folder that is deleted afterwards, so use the folder of the .exe.
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
+
+# What the person chose in the settings window. It replaces the values above.
+SETTINGS_FILE = os.path.join(APP_DIR, "settings.ini")
+MAX_TICKETS = 6  # the most tickets the railway sells in one booking
 
 # The ID number is never stored in the repository. It is read from this
 # environment variable, or else from the first line of the file below, which
@@ -88,11 +97,75 @@ def set_up_logging():
     )
 
 
-def latest_bookable_ride_day(today):
-    """The latest Saturday whose tickets are already on sale on the given day."""
+def current_settings():
+    return {"start_station": START_STATION, "end_station": END_STATION,
+            "window_start": WINDOW_START, "window_end": WINDOW_END,
+            "train_type": TRAIN_TYPE, "tickets": TICKETS, "ride_weekday": RIDE_WEEKDAY}
+
+
+def check_settings(settings):
+    """Raise ValueError with the reason when the settings cannot be used."""
+    for key in ("start_station", "end_station"):
+        if not re.fullmatch(r"\d{4}-\S+", settings[key]):
+            raise ValueError("%s must look like 1000-臺北, not %r" % (key, settings[key]))
+    if settings["start_station"] == settings["end_station"]:
+        raise ValueError("start_station and end_station are the same")
+    for key in ("window_start", "window_end"):
+        if not re.fullmatch(r"([01]\d|2[0-3]):(00|30)|23:59", settings[key]):
+            raise ValueError("%s must be a half hour like 09:30, not %r" % (key, settings[key]))
+    if settings["window_start"] >= settings["window_end"]:
+        raise ValueError("window_start must be earlier than window_end")
+    if not 1 <= settings["tickets"] <= MAX_TICKETS:
+        raise ValueError("tickets must be 1 to %s" % MAX_TICKETS)
+    if not 0 <= settings["ride_weekday"] <= 6:
+        raise ValueError("ride_weekday must be 0 (Monday) to 6 (Sunday)")
+
+
+def apply_settings(settings):
+    global START_STATION, END_STATION, WINDOW_START, WINDOW_END, TRAIN_TYPE, TICKETS, RIDE_WEEKDAY
+    check_settings(settings)
+    START_STATION, END_STATION = settings["start_station"], settings["end_station"]
+    WINDOW_START, WINDOW_END = settings["window_start"], settings["window_end"]
+    TRAIN_TYPE, TICKETS, RIDE_WEEKDAY = settings["train_type"], settings["tickets"], settings["ride_weekday"]
+
+
+def read_settings_file():
+    """The settings saved in settings.ini, or None when there is no such file."""
+    parser = configparser.ConfigParser(interpolation=None)
+    if not parser.read(SETTINGS_FILE, encoding="utf-8-sig"):
+        return None
+    settings = current_settings()
+    saved = parser["route"] if parser.has_section("route") else {}
+    for key in settings:
+        if key in saved:
+            value = saved[key].strip()
+            try:
+                settings[key] = int(value) if key in ("tickets", "ride_weekday") else value
+            except ValueError:
+                raise ValueError("%s must be a number, not %r" % (key, value)) from None
+    check_settings(settings)
+    return settings
+
+
+def write_settings_file(settings):
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as file:
+        file.write("# 由設定視窗寫入。可以用記事本改，或刪掉這個檔案回到預設值。\n"
+                   "# ride_weekday: 0 是週一，5 是週六，6 是週日。train_type 留空表示不限車種。\n"
+                   "[route]\n")
+        for key, value in settings.items():
+            file.write("%s = %s\n" % (key, value))
+
+
+def train_type_name():
+    return TRAIN_TYPE or "any type"
+
+
+def latest_bookable_ride_day(today, weekday=None):
+    """The latest day of the wanted weekday whose tickets are already on sale on the given day."""
+    weekday = RIDE_WEEKDAY if weekday is None else weekday
     days_ahead = BOOKING_DAYS_AHEAD + (FRIDAY_EXTRA_DAYS if today.weekday() == FRIDAY else 0)
     last_day_on_sale = today + timedelta(days=days_ahead)
-    return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - RIDE_WEEKDAY) % 7)
+    return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - weekday) % 7)
 
 
 def read_id_number():
@@ -559,6 +632,10 @@ def parse_arguments():
                         help="list the trains and stop before any booking form")
     parser.add_argument("--dry-run", action="store_true",
                         help="fill the booking form but do not send it")
+    parser.add_argument("--setup", action="store_true",
+                        help="open the settings window to choose the stations, weekday and time first")
+    parser.add_argument("--no-window", action="store_true",
+                        help="(.exe only) do not open the settings window, use settings.ini as it is")
     parser.add_argument("--again", action="store_true",
                         help="book even when a booking for this ride date is already on record")
     return parser.parse_args()
@@ -604,7 +681,7 @@ def run(arguments, ride_day):
     if arguments.business:
         logger.info("Asked to skip the regular seats. Going to 騰雲座艙.")
     else:
-        logger.info("No regular seat on a %s train in the time window. Going to 騰雲座艙.", TRAIN_TYPE)
+        logger.info("No regular seat on a %s train in the time window. Going to 騰雲座艙.", train_type_name())
     fill_business_form(ride_day, business)
     return True
 
@@ -613,17 +690,43 @@ def main():
     global driver
     set_up_logging()
     arguments = parse_arguments()
+    # The .exe is for people who do not use a terminal, so it always asks in a window.
+    use_window = arguments.setup or (FROZEN and not arguments.no_window)
+    try:
+        saved_settings = read_settings_file()
+        if saved_settings:
+            apply_settings(saved_settings)
+    except ValueError as error:
+        if not use_window:
+            logger.error("Cannot use %s: %s. Fix the file or delete it.", SETTINGS_FILE, error)
+            return 1
+        logger.warning("Ignoring %s: %s.", SETTINGS_FILE, error)
+    if use_window:
+        from settings_window import ask_settings
+        answer = ask_settings(current_settings(), lambda weekday: latest_bookable_ride_day(date.today(), weekday),
+                              id_is_set=bool(read_id_number()), dry_run=arguments.dry_run)
+        if answer is None:
+            logger.info("The settings window was closed without starting. Nothing was done.")
+            return 0
+        apply_settings(answer["settings"])
+        write_settings_file(answer["settings"])
+        arguments.dry_run = answer["dry_run"]
     if arguments.ride_date:
         ride_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date()
     else:
         ride_day = latest_bookable_ride_day(date.today())
     logger.info("Ride date: %s (%s). Looking for %s from %s to %s, leaving %s or later and before %s.",
-                ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"), TRAIN_TYPE,
+                ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"), train_type_name(),
                 START_STATION, END_STATION, WINDOW_START, WINDOW_END)
 
     # Running the script twice must not book twice.
     earlier_booking = recorded_booking(ride_day)
     may_book = not (arguments.query_only or arguments.dry_run)
+    if earlier_booking and may_book and not arguments.again and use_window:
+        from tkinter import messagebox
+        arguments.again = messagebox.askyesno(
+            "這一天已經訂過",
+            "%s 已經訂過一張：\n%s\n\n要再訂一張嗎？" % (ride_day.strftime("%Y/%m/%d"), earlier_booking))
     if earlier_booking and may_book and not arguments.again:
         logger.info("Already booked for this date: %s. Nothing to do. Use --again to book one more.",
                     earlier_booking)
