@@ -46,11 +46,16 @@ BOOKING_DAYS_AHEAD = 28
 FRIDAY = 4
 FRIDAY_EXTRA_DAYS = 2
 
+# The folder that holds .env/ and logs/. Packaged as an .exe (PyInstaller), __file__
+# points into a temporary folder that is deleted afterwards, so use the folder of the .exe.
+FROZEN = getattr(sys, "frozen", False)
+APP_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
+
 # The ID number is never stored in the repository. It is read from this
 # environment variable, or else from the first line of the file below, which
 # git ignores. Without either, a person types the ID in the Chrome window.
 ID_ENV_VAR = "TRA_PID"
-ID_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env", "id.txt")
+ID_FILE = os.path.join(APP_DIR, ".env", "id.txt")
 
 # ---- How patient to be -------------------------------------------------------
 MAX_ATTEMPTS = 5            # how many times to start over when a page does not accept the form
@@ -62,9 +67,9 @@ TYPING_PAUSE_SECONDS = 2.5  # the code counts as finished when it stops changing
 QUERY_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime"
 NO_RESULT_TEXT = "查無資料"  # shown by the result page when no train has seats
 BUSINESS_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip125/query"
-LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "train_ticket.log")
+LOG_FILE = os.path.join(APP_DIR, "logs", "train_ticket.log")
 # One line per booking the script made, so that a second run does not book the same date again.
-BOOKED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "booked.txt")
+BOOKED_FILE = os.path.join(APP_DIR, "logs", "booked.txt")
 
 logger = logging.getLogger("train_ticket")
 driver = None
@@ -641,4 +646,10 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    exit_code = main()
+    # Started by double-clicking the .exe, the console closes as soon as the script
+    # ends. Keep it open so the person can read what happened.
+    if FROZEN and sys.stdin and sys.stdin.isatty():
+        print()
+        input("Press Enter to close this window.")
+    sys.exit(exit_code)

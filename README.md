@@ -108,6 +108,32 @@ python train_ticket.py --business
 
 每次執行的紀錄會印在終端機，也會寫進 `logs/train_ticket.log`。身分證字號不會出現在紀錄裡。`logs/` 也不會被 commit。
 
+## 不裝 Python：下載 exe（Windows）
+
+給不想裝 Python 的人用。電腦上仍然要有 Google Chrome。
+
+1. 到這個 repo 的 [Releases](../../releases/latest) 頁面，下載 `get_train_ticket.exe`。
+2. 放進一個自己的資料夾（例如桌面上的 `train`），不要直接在下載資料夾裡執行。
+3. 要讓程式自己填身分證字號的話，在同一個資料夾建立 `.env` 資料夾，裡面放 `id.txt`。不放也可以，到時候自己在 Chrome 視窗輸入。
+4. 按兩下 `get_train_ticket.exe`。第一次執行 Windows 會跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。這是因為 exe 沒有付費的數位簽章。
+
+紀錄檔會寫在 exe 旁邊的 `logs` 資料夾。跑完之後黑色視窗會停住，按 Enter 才關閉。
+
+exe 做的事和 `python train_ticket.py` 完全一樣，日期、車站、時段都是「目前寫在程式裡的條件」那一節列的值。要加參數（例如 `--dry-run`）就從終端機執行：
+
+```powershell
+# Fill the booking form but do not send it
+.\get_train_ticket.exe --dry-run
+```
+
+exe 由 GitHub Actions 自動打包：推一個 `v` 開頭的 tag（例如 `v1.0.0`），`.github/workflows/build-exe.yml` 就會在 Windows 上用 PyInstaller 打包，並把 exe 掛到同名的 Release。
+
+```bash
+# Publish a new exe
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## 每週一自動執行（Windows）
 
 ```powershell
@@ -190,6 +216,9 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 ├── requirements.txt
 ├── LICENSE
 ├── SECURITY.md
+├── .github
+│   └── workflows
+│       └── build-exe.yml   打包 exe 的 GitHub Actions
 ├── .gitignore
 └── docs
     ├── hero.svg

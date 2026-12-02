@@ -2,3 +2,6 @@ logs/
 __pycache__/
 # Holds the ID number. Never commit it.
 .env/
+build/
+dist/
+*.spec

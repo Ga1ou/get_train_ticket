@@ -1,0 +1,44 @@
+# Build get_train_ticket.exe on Windows with PyInstaller.
+# - Push a tag that starts with "v" (for example v1.0.0): builds the exe and
+#   attaches it to a GitHub Release of the same name.
+# - "Run workflow" button on the Actions page: builds the exe and keeps it as a
+#   downloadable artifact of that run, without making a Release.
+name: Build exe
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to create the Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Build
+        run: pyinstaller --onefile --name get_train_ticket train_ticket.py
+
+      - name: Check that the exe starts
+        run: dist\get_train_ticket.exe --help
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: get_train_ticket
+          path: dist/get_train_ticket.exe
+
+      - name: Publish the Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/get_train_ticket.exe --title "${{ github.ref_name }}" --generate-notes
