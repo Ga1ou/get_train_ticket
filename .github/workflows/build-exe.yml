@@ -1,30 +1,39 @@
 # Build get_train_ticket.exe on Windows with PyInstaller.
-# - Push a tag that starts with "v" (for example v1.0.0): builds the exe and
-#   attaches it to a GitHub Release of the same name.
-# - "Run workflow" button on the Actions page: builds the exe and keeps it as a
-#   downloadable artifact of that run, without making a Release.
+# - Push to master, or a pull request: builds the exe and checks that it starts.
+#   The exe is kept as a downloadable artifact of that run. No Release is made.
+# - Push a tag that starts with "v" (for example v1.0.0): also attaches the exe
+#   and its SHA-256 checksum to a GitHub Release of the same name.
+# - "Run workflow" button on the Actions page: same as a push to master.
+#
+# Each action is pinned to an exact commit, so a changed tag cannot swap the
+# code that runs here. Dependabot (.github/dependabot.yml) proposes updates.
 name: Build exe
 
 on:
   push:
+    branches: [master]
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
+# Jobs can only read the repository unless they ask for more below.
 permissions:
-  contents: write   # needed to create the Release
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyinstaller
+        run: pip install -r requirements.txt -r requirements-build.txt
 
       - name: Build
         run: pyinstaller --onefile --name get_train_ticket train_ticket.py
@@ -32,13 +41,37 @@ jobs:
       - name: Check that the exe starts
         run: dist\get_train_ticket.exe --help
 
-      - uses: actions/upload-artifact@v4
+      - name: Write the SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\get_train_ticket.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  get_train_ticket.exe" | Out-File -Encoding ascii dist\get_train_ticket.exe.sha256
+          Get-Content dist\get_train_ticket.exe.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: get_train_ticket
-          path: dist/get_train_ticket.exe
+          path: |
+            dist/get_train_ticket.exe
+            dist/get_train_ticket.exe.sha256
+          if-no-files-found: error
+
+  release:
+    # Only this job may write to the repository, and it only runs for version tags.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: get_train_ticket
 
       - name: Publish the Release
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/get_train_ticket.exe --title "${{ github.ref_name }}" --generate-notes
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" get_train_ticket.exe get_train_ticket.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes

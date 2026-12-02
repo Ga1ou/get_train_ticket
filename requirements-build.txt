@@ -1,0 +1,2 @@
+# Only needed to build the exe (see .github/workflows/build-exe.yml).
+pyinstaller==6.14.1

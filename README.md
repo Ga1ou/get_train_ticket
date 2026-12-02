@@ -245,9 +245,11 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 ├── stations.py              車站代碼表
 ├── register_weekly_task.ps1
 ├── requirements.txt
+├── requirements-build.txt   打包 exe 才需要的套件
 ├── LICENSE
 ├── SECURITY.md
 ├── .github
+│   ├── dependabot.yml      有新版套件時自動開 PR
 │   └── workflows
 │       └── build-exe.yml   打包 exe 的 GitHub Actions
 ├── .gitignore
