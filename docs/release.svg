@@ -6,44 +6,44 @@
       .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
       .sans  { font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
       .mono  { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, 'Noto Sans TC', 'Noto Sans CJK TC', monospace; }
-      .title { font-size: 23px; font-weight: 700; fill: #26231E; }
-      .code  { font-size: 14px; fill: #26231E; }
-      .note  { font-size: 15px; fill: #6B655A; }
-      .num   { font-size: 18px; font-weight: 700; fill: #F5F0E6; }
+      .title { font-size: 23px; font-weight: 700; fill: #1F3B3A; }
+      .code  { font-size: 14px; fill: #1F3B3A; }
+      .note  { font-size: 15px; fill: #5E7472; }
+      .num   { font-size: 18px; font-weight: 700; fill: #F7F5EF; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#26231E"/>
+      <path d="M0 0 L10 5 L0 10 Z" fill="#1F3B3A"/>
     </marker>
   </defs>
 
-  <rect width="1000" height="430" rx="28" fill="#F5F0E6"/>
+  <rect width="1000" height="430" rx="28" fill="#F7F5EF"/>
 
-  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#26231E">發布流程</text>
-  <text x="50" y="92" class="sans" font-size="17" fill="#6B655A">推一個 tag，GitHub Actions 就把 exe 打包好掛上 Release</text>
+  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#1F3B3A">發布流程</text>
+  <text x="50" y="92" class="sans" font-size="17" fill="#5E7472">推一個 tag，GitHub Actions 就把 exe 打包好掛上 Release</text>
 
-  <g stroke="#26231E" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+  <g stroke="#1F3B3A" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
     <line x1="258" y1="245" x2="276" y2="245"/>
     <line x1="488" y1="245" x2="506" y2="245"/>
     <line x1="718" y1="245" x2="736" y2="245"/>
   </g>
 
   <g>
-    <rect x="50" y="120" width="205" height="250" rx="20" fill="#C9D8E3"/>
-    <circle cx="86" cy="156" r="19" fill="#6F8FA8"/>
+    <rect x="50" y="120" width="205" height="250" rx="20" fill="#D6E8EE"/>
+    <circle cx="86" cy="156" r="19" fill="#4E8FA8"/>
     <text x="86" y="162" text-anchor="middle" class="sans num">1</text>
     <text x="116" y="164" class="serif title">推 tag</text>
-    <path d="M94.5 223 H180.5 L210.5 245 L180.5 267 H94.5 Q88.5 267 88.5 261 V229 Q88.5 223 94.5 223 Z" fill="#C96442"/>
-    <circle cx="186.5" cy="245" r="6" fill="#C9D8E3"/>
-    <text x="134.5" y="251" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#F5F0E6">v1.0.0</text>
+    <path d="M94.5 223 H180.5 L210.5 245 L180.5 267 H94.5 Q88.5 267 88.5 261 V229 Q88.5 223 94.5 223 Z" fill="#E86A4F"/>
+    <circle cx="186.5" cy="245" r="6" fill="#D6E8EE"/>
+    <text x="134.5" y="251" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#F7F5EF">v1.0.0</text>
     <text x="152.5" y="324" text-anchor="middle" class="mono code">git tag v1.0.0</text>
     <text x="152.5" y="347" text-anchor="middle" class="mono code">git push origin v1.0.0</text>
   </g>
   <g>
-    <rect x="280" y="120" width="205" height="250" rx="20" fill="#F0DDB0"/>
-    <circle cx="316" cy="156" r="19" fill="#D9A441"/>
+    <rect x="280" y="120" width="205" height="250" rx="20" fill="#F8E6B8"/>
+    <circle cx="316" cy="156" r="19" fill="#E9B44C"/>
     <text x="316" y="162" text-anchor="middle" class="sans num">2</text>
     <text x="346" y="164" class="serif title">自動打包</text>
-    <g fill="#26231E">
+    <g fill="#1F3B3A">
       <rect x="375.5" y="205" width="14" height="16" rx="3" transform="rotate(0 382.5 245)"/>
       <rect x="375.5" y="205" width="14" height="16" rx="3" transform="rotate(45 382.5 245)"/>
       <rect x="375.5" y="205" width="14" height="16" rx="3" transform="rotate(90 382.5 245)"/>
@@ -54,31 +54,31 @@
       <rect x="375.5" y="205" width="14" height="16" rx="3" transform="rotate(315 382.5 245)"/>
       <circle cx="382.5" cy="245" r="29"/>
     </g>
-    <circle cx="382.5" cy="245" r="12" fill="#F0DDB0"/>
+    <circle cx="382.5" cy="245" r="12" fill="#F8E6B8"/>
     <text x="382.5" y="324" text-anchor="middle" class="sans note">GitHub Actions 在 Windows</text>
     <text x="382.5" y="347" text-anchor="middle" class="sans note">用 PyInstaller 做成單一檔案</text>
   </g>
   <g>
-    <rect x="510" y="120" width="205" height="250" rx="20" fill="#CFDCCB"/>
-    <circle cx="546" cy="156" r="19" fill="#7F9A83"/>
+    <rect x="510" y="120" width="205" height="250" rx="20" fill="#CFE6DC"/>
+    <circle cx="546" cy="156" r="19" fill="#3E8E7E"/>
     <text x="546" y="162" text-anchor="middle" class="sans num">3</text>
     <text x="576" y="164" class="serif title">發布</text>
-    <rect x="568.5" y="227" width="88" height="54" rx="6" fill="#C96442"/>
-    <rect x="560.5" y="211" width="104" height="20" rx="6" fill="#26231E"/>
-    <rect x="605.5" y="231" width="14" height="24" fill="#F5F0E6"/>
-    <rect x="624.5" y="259" width="22" height="12" rx="3" fill="#F0DDB0"/>
+    <rect x="568.5" y="227" width="88" height="54" rx="6" fill="#E86A4F"/>
+    <rect x="560.5" y="211" width="104" height="20" rx="6" fill="#1F3B3A"/>
+    <rect x="605.5" y="231" width="14" height="24" fill="#F7F5EF"/>
+    <rect x="624.5" y="259" width="22" height="12" rx="3" fill="#F8E6B8"/>
     <text x="612.5" y="324" text-anchor="middle" class="sans note">自動建立同名的 Release</text>
     <text x="612.5" y="347" text-anchor="middle" class="mono code">get_train_ticket.exe</text>
   </g>
   <g>
-    <rect x="740" y="120" width="205" height="250" rx="20" fill="#EBE3D3"/>
-    <circle cx="776" cy="156" r="19" fill="#C96442"/>
+    <rect x="740" y="120" width="205" height="250" rx="20" fill="#F6DCD2"/>
+    <circle cx="776" cy="156" r="19" fill="#E86A4F"/>
     <text x="776" y="162" text-anchor="middle" class="sans num">4</text>
     <text x="806" y="164" class="serif title">家人下載</text>
-    <rect x="792.5" y="207" width="100" height="64" rx="8" fill="#26231E"/>
-    <rect x="800.5" y="215" width="84" height="48" rx="3" fill="#6F8FA8"/>
-    <rect x="776.5" y="273" width="132" height="10" rx="5" fill="#26231E"/>
-    <g stroke="#F5F0E6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="792.5" y="207" width="100" height="64" rx="8" fill="#1F3B3A"/>
+    <rect x="800.5" y="215" width="84" height="48" rx="3" fill="#4E8FA8"/>
+    <rect x="776.5" y="273" width="132" height="10" rx="5" fill="#1F3B3A"/>
+    <g stroke="#F7F5EF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
       <path d="M842.5 223 V249"/>
       <path d="M831.5 239 L842.5 251 L853.5 239"/>
     </g>

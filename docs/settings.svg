@@ -6,72 +6,72 @@
       .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
       .sans  { font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
       .mono  { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, 'Noto Sans TC', 'Noto Sans CJK TC', monospace; }
-      .title { font-size: 23px; font-weight: 700; fill: #26231E; }
-      .code  { font-size: 14px; fill: #26231E; }
-      .note  { font-size: 15px; fill: #6B655A; }
-      .num   { font-size: 18px; font-weight: 700; fill: #F5F0E6; }
+      .title { font-size: 23px; font-weight: 700; fill: #1F3B3A; }
+      .code  { font-size: 14px; fill: #1F3B3A; }
+      .note  { font-size: 15px; fill: #5E7472; }
+      .num   { font-size: 18px; font-weight: 700; fill: #F7F5EF; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#26231E"/>
+      <path d="M0 0 L10 5 L0 10 Z" fill="#1F3B3A"/>
     </marker>
   </defs>
 
-  <rect width="1000" height="480" rx="28" fill="#F5F0E6"/>
+  <rect width="1000" height="480" rx="28" fill="#F7F5EF"/>
 
-  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#26231E">選路線的視窗</text>
-  <text x="50" y="92" class="sans" font-size="17" fill="#6B655A">按兩下 exe 就會出現，選好按「開始」</text>
+  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#1F3B3A">選路線的視窗</text>
+  <text x="50" y="92" class="sans" font-size="17" fill="#5E7472">按兩下 exe 就會出現，選好按「開始」</text>
 
   <g>
-    <rect x="50" y="120" width="520" height="320" rx="16" fill="#FBF8F1" stroke="#26231E" stroke-width="2.5"/>
-    <path d="M50 154 V136 Q50 120 66 120 H554 Q570 120 570 136 V154 Z" fill="#26231E"/>
-    <circle cx="74" cy="137" r="5" fill="#C96442"/>
-    <circle cx="92" cy="137" r="5" fill="#D9A441"/>
-    <circle cx="110" cy="137" r="5" fill="#7F9A83"/>
-    <text x="80" y="198" class="serif" font-size="24" font-weight="700" fill="#26231E">要訂哪一班車？</text>
-    <text x="162" y="238" text-anchor="end" class="sans" font-size="15" fill="#26231E">出發站</text>
-    <rect x="172" y="218" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="184" y="238" class="sans" font-size="15" fill="#26231E">板橋</text>
-    <path d="M278 230 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="400" y="238" text-anchor="end" class="sans" font-size="15" fill="#26231E">抵達站</text>
-    <rect x="410" y="218" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="422" y="238" class="sans" font-size="15" fill="#26231E">新竹</text>
-    <path d="M516 230 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="162" y="280" text-anchor="end" class="sans" font-size="15" fill="#26231E">時間從</text>
-    <rect x="172" y="260" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="184" y="280" class="sans" font-size="15" fill="#26231E">18:00</text>
-    <path d="M278 272 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="400" y="280" text-anchor="end" class="sans" font-size="15" fill="#26231E">到</text>
-    <rect x="410" y="260" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="422" y="280" class="sans" font-size="15" fill="#26231E">20:00</text>
-    <path d="M516 272 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="162" y="322" text-anchor="end" class="sans" font-size="15" fill="#26231E">星期</text>
-    <rect x="172" y="302" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="184" y="322" class="sans" font-size="15" fill="#26231E">週日</text>
-    <path d="M278 314 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="400" y="322" text-anchor="end" class="sans" font-size="15" fill="#26231E">張數</text>
-    <rect x="410" y="302" width="130" height="30" rx="6" fill="#F5F0E6" stroke="#26231E" stroke-width="1.5"/>
-    <text x="422" y="322" class="sans" font-size="15" fill="#26231E">2</text>
-    <path d="M516 314 l6 7 l6 -7" fill="none" stroke="#26231E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="80" y="348" width="460" height="30" rx="6" fill="#EBE3D3"/>
-    <text x="94" y="368" class="sans" font-size="14" fill="#26231E">乘車日：目前開賣的最後一個週日</text>
-    <rect x="352" y="392" width="84" height="32" rx="6" fill="#EBE3D3"/>
-    <text x="394" y="413" text-anchor="middle" class="sans" font-size="15" fill="#26231E">取消</text>
-    <rect x="448" y="392" width="92" height="32" rx="6" fill="#C96442"/>
-    <text x="494" y="413" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#F5F0E6">開始</text>
+    <rect x="50" y="120" width="520" height="320" rx="16" fill="#FFFFFF" stroke="#1F3B3A" stroke-width="2.5"/>
+    <path d="M50 154 V136 Q50 120 66 120 H554 Q570 120 570 136 V154 Z" fill="#1F3B3A"/>
+    <circle cx="74" cy="137" r="5" fill="#E86A4F"/>
+    <circle cx="92" cy="137" r="5" fill="#E9B44C"/>
+    <circle cx="110" cy="137" r="5" fill="#3E8E7E"/>
+    <text x="80" y="198" class="serif" font-size="24" font-weight="700" fill="#1F3B3A">要訂哪一班車？</text>
+    <text x="162" y="238" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">出發站</text>
+    <rect x="172" y="218" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="184" y="238" class="sans" font-size="15" fill="#1F3B3A">板橋</text>
+    <path d="M278 230 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="400" y="238" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">抵達站</text>
+    <rect x="410" y="218" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="422" y="238" class="sans" font-size="15" fill="#1F3B3A">新竹</text>
+    <path d="M516 230 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="162" y="280" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">時間從</text>
+    <rect x="172" y="260" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="184" y="280" class="sans" font-size="15" fill="#1F3B3A">18:00</text>
+    <path d="M278 272 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="400" y="280" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">到</text>
+    <rect x="410" y="260" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="422" y="280" class="sans" font-size="15" fill="#1F3B3A">20:00</text>
+    <path d="M516 272 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="162" y="322" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">星期</text>
+    <rect x="172" y="302" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="184" y="322" class="sans" font-size="15" fill="#1F3B3A">週日</text>
+    <path d="M278 314 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="400" y="322" text-anchor="end" class="sans" font-size="15" fill="#1F3B3A">張數</text>
+    <rect x="410" y="302" width="130" height="30" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="422" y="322" class="sans" font-size="15" fill="#1F3B3A">2</text>
+    <path d="M516 314 l6 7 l6 -7" fill="none" stroke="#1F3B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="80" y="348" width="460" height="30" rx="6" fill="#F6DCD2"/>
+    <text x="94" y="368" class="sans" font-size="14" fill="#1F3B3A">乘車日：目前開賣的最後一個週日</text>
+    <rect x="352" y="392" width="84" height="32" rx="6" fill="#F6DCD2"/>
+    <text x="394" y="413" text-anchor="middle" class="sans" font-size="15" fill="#1F3B3A">取消</text>
+    <rect x="448" y="392" width="92" height="32" rx="6" fill="#E86A4F"/>
+    <text x="494" y="413" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#F7F5EF">開始</text>
   </g>
   <g>
-    <rect x="610" y="120" width="340" height="96" rx="20" fill="#C9D8E3"/>
-    <text x="634" y="160" class="serif" font-size="21" font-weight="700" fill="#26231E">打一兩個字就能找站</text>
+    <rect x="610" y="120" width="340" height="96" rx="20" fill="#D6E8EE"/>
+    <text x="634" y="160" class="serif" font-size="21" font-weight="700" fill="#1F3B3A">打一兩個字就能找站</text>
     <text x="634" y="188" class="sans note">打「竹」就列出新竹、竹北、竹南</text>
   </g>
   <g>
-    <rect x="610" y="232" width="340" height="96" rx="20" fill="#F0DDB0"/>
-    <text x="634" y="272" class="serif" font-size="21" font-weight="700" fill="#26231E">選過的會記住</text>
+    <rect x="610" y="232" width="340" height="96" rx="20" fill="#F8E6B8"/>
+    <text x="634" y="272" class="serif" font-size="21" font-weight="700" fill="#1F3B3A">選過的會記住</text>
     <text x="634" y="300" class="sans note">存在 exe 旁邊的 settings.ini</text>
   </g>
   <g>
-    <rect x="610" y="344" width="340" height="96" rx="20" fill="#CFDCCB"/>
-    <text x="634" y="384" class="serif" font-size="21" font-weight="700" fill="#26231E">可以先試填</text>
+    <rect x="610" y="344" width="340" height="96" rx="20" fill="#CFE6DC"/>
+    <text x="634" y="384" class="serif" font-size="21" font-weight="700" fill="#1F3B3A">可以先試填</text>
     <text x="634" y="412" class="sans note">勾「只試填」就不會真的訂票</text>
   </g>
 </svg>

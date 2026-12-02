@@ -1,4 +1,4 @@
-![get_train_ticket 首圖](docs/hero.svg)
+![get_train_ticket 首圖](docs/banner.svg)
 
 # get_train_ticket
 
@@ -272,7 +272,7 @@ python -m unittest discover -s tests -v
 │       └── tests.yml       自動測試
 ├── .gitignore
 └── docs
-    ├── hero.svg
+    ├── banner.svg
     ├── flow.svg
     ├── architecture.svg
     ├── download.svg
