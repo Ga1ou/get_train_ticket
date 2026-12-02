@@ -168,17 +168,29 @@ def latest_bookable_ride_day(today, weekday=None):
     return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - weekday) % 7)
 
 
-def read_id_number():
-    """The ID number from the environment variable, else from the ID file, else an empty string."""
-    from_environment = os.environ.get(ID_ENV_VAR, "").strip()
-    if from_environment:
-        return from_environment
+def read_id_file():
+    """The ID number saved in the ID file, or an empty string."""
     try:
         with open(ID_FILE, encoding="utf-8-sig") as file:
             lines = [line.strip() for line in file if line.strip()]
     except FileNotFoundError:
         return ""
     return lines[0] if lines else ""
+
+
+def write_id_file(id_number):
+    """Save the ID number typed in the settings window. An empty one removes the file."""
+    if id_number:
+        os.makedirs(os.path.dirname(ID_FILE), exist_ok=True)
+        with open(ID_FILE, "w", encoding="utf-8") as file:
+            file.write(id_number + "\n")
+    elif os.path.exists(ID_FILE):
+        os.remove(ID_FILE)
+
+
+def read_id_number():
+    """The ID number from the environment variable, else from the ID file, else an empty string."""
+    return os.environ.get(ID_ENV_VAR, "").strip() or read_id_file()
 
 
 def recorded_booking(ride_day):
@@ -704,12 +716,13 @@ def main():
     if use_window:
         from settings_window import ask_settings
         answer = ask_settings(current_settings(), lambda weekday: latest_bookable_ride_day(date.today(), weekday),
-                              id_is_set=bool(read_id_number()), dry_run=arguments.dry_run)
+                              id_number=read_id_file(), dry_run=arguments.dry_run)
         if answer is None:
             logger.info("The settings window was closed without starting. Nothing was done.")
             return 0
         apply_settings(answer["settings"])
         write_settings_file(answer["settings"])
+        write_id_file(answer["id_number"])
         arguments.dry_run = answer["dry_run"]
     if arguments.ride_date:
         ride_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date()

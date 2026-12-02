@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -22,15 +23,16 @@ class TrainTicketTestCase(unittest.TestCase):
 
     def setUp(self):
         self.settings_before = train_ticket.current_settings()
-        self.files_before = (train_ticket.SETTINGS_FILE, train_ticket.BOOKED_FILE)
+        self.files_before = (train_ticket.SETTINGS_FILE, train_ticket.BOOKED_FILE, train_ticket.ID_FILE)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         train_ticket.SETTINGS_FILE = os.path.join(folder.name, "settings.ini")
         train_ticket.BOOKED_FILE = os.path.join(folder.name, "logs", "booked.txt")
+        train_ticket.ID_FILE = os.path.join(folder.name, ".env", "id.txt")
 
     def tearDown(self):
         train_ticket.apply_settings(self.settings_before)
-        train_ticket.SETTINGS_FILE, train_ticket.BOOKED_FILE = self.files_before
+        train_ticket.SETTINGS_FILE, train_ticket.BOOKED_FILE, train_ticket.ID_FILE = self.files_before
 
 
 class RideDayTest(TrainTicketTestCase):
@@ -170,6 +172,12 @@ class PickTrainsTest(TrainTicketTestCase):
 
     def test_train_number(self):
         self.assertEqual(train_ticket.number_of(train("自強(3000) 116", "10:00")), "116")
+        # The result page writes the number right after the type, as seen on 2026/12/02.
+        self.assertEqual(train_ticket.number_of(train("自強(3000)193", "09:39")), "193")
+
+    def test_names_written_without_a_space_are_matched_too(self):
+        regular, _ = train_ticket.pick_trains([train("自強(3000)193", "09:39"), train("區間快2001", "09:45")])
+        self.assertEqual(self.names(regular), ["自強(3000)193"])
 
 
 class BookingRecordTest(TrainTicketTestCase):
@@ -186,6 +194,49 @@ class BookingRecordTest(TrainTicketTestCase):
     def test_a_missing_booking_code_is_recorded_as_unknown(self):
         train_ticket.record_booking(date(2026, 12, 26), train("自強(3000) 116", "10:00"), None)
         self.assertIn("code unknown", train_ticket.recorded_booking(date(2026, 12, 26)))
+
+
+class IdNumberTest(TrainTicketTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop(train_ticket.ID_ENV_VAR, None)
+
+    def test_nothing_saved_means_an_empty_id_number(self):
+        self.assertEqual(train_ticket.read_id_number(), "")
+
+    def test_an_id_number_typed_in_the_window_is_saved_and_read_back(self):
+        train_ticket.write_id_file("A123456789")
+        self.assertEqual(train_ticket.read_id_file(), "A123456789")
+        self.assertEqual(train_ticket.read_id_number(), "A123456789")
+
+    def test_clearing_the_field_removes_the_saved_id_number(self):
+        train_ticket.write_id_file("A123456789")
+        train_ticket.write_id_file("")
+        self.assertFalse(os.path.exists(train_ticket.ID_FILE))
+        self.assertEqual(train_ticket.read_id_number(), "")
+        train_ticket.write_id_file("")  # clearing twice is not an error
+
+    def test_the_environment_variable_wins_over_the_file(self):
+        train_ticket.write_id_file("A123456789")
+        os.environ[train_ticket.ID_ENV_VAR] = "B223456789"
+        self.assertEqual(train_ticket.read_id_number(), "B223456789")
+        self.assertEqual(train_ticket.read_id_file(), "A123456789")
+
+    def test_a_file_saved_by_notepad_with_a_byte_order_mark_is_read(self):
+        os.makedirs(os.path.dirname(train_ticket.ID_FILE))
+        with open(train_ticket.ID_FILE, "w", encoding="utf-8-sig") as file:
+            file.write("A123456789\n\n")
+        self.assertEqual(train_ticket.read_id_file(), "A123456789")
+
+    def test_the_window_explains_a_mistyped_id_number(self):
+        self.assertIsNone(settings_window.id_number_problem(""))
+        self.assertIsNone(settings_window.id_number_problem("A123456789"))
+        for mistyped in ("A12345678", "1234567890", "a123456789", "A1234567890"):
+            with self.subTest(mistyped=mistyped):
+                self.assertIsInstance(settings_window.id_number_problem(mistyped), str)
 
 
 class HideIdNumbersTest(unittest.TestCase):
