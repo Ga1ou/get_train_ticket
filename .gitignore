@@ -5,3 +5,5 @@ __pycache__/
 build/
 dist/
 *.spec
+# Written by the settings window.
+settings.ini
