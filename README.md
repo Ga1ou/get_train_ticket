@@ -72,7 +72,7 @@
 
 ```bash
 # Install Selenium
-pip install selenium
+pip install -r requirements.txt
 ```
 
 ```powershell
@@ -187,6 +187,9 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 ├── README.md
 ├── train_ticket.py
 ├── register_weekly_task.ps1
+├── requirements.txt
+├── LICENSE
+├── SECURITY.md
 ├── .gitignore
 └── docs
     ├── hero.svg

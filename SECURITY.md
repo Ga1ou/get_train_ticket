@@ -1,21 +1,12 @@
-# Security Policy
+# 安全政策
 
-## Supported Versions
+## 支援的版本
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+只維護 `master` 分支的最新版本，舊版本不會另外修補。
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## 回報安全問題
 
-## Reporting a Vulnerability
+請用這個 repo 的 **Security → Report a vulnerability** 私下回報。
+如果看不到這個按鈕，請開一個 issue 說明「有安全問題要回報」，先不要寫出細節，我會再跟你聯絡。
 
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+回報時請不要貼上身分證字號、`.env/id.txt` 的內容或 `logs/` 裡的紀錄檔。
