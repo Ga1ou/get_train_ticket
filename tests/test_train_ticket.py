@@ -8,7 +8,7 @@ import re
 import sys
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -81,6 +81,9 @@ class SettingsTest(TrainTicketTestCase):
             {"window_start": "24:00"},
             {"start_station": "臺北"},
             {"end_station": self.settings_before["start_station"]},
+            {"mode": "firefox"},
+            {"open_at": "24:00"},
+            {"open_at": "midnight"},
         ]
         for change in bad_changes:
             with self.subTest(change=change), self.assertRaises(ValueError):
@@ -91,9 +94,21 @@ class SettingsTest(TrainTicketTestCase):
 
     def test_saved_settings_come_back_the_same(self):
         chosen = {"start_station": "1020-板橋", "end_station": "1210-新竹", "window_start": "18:00",
-                  "window_end": "20:00", "train_type": "", "tickets": 2, "ride_weekday": 6}
+                  "window_end": "20:00", "train_type": "", "tickets": 2, "ride_weekday": 6,
+                  "mode": "own_browser", "open_at": "00:00"}
         train_ticket.write_settings_file(chosen)
         self.assertEqual(train_ticket.read_settings_file(), chosen)
+
+    def test_a_file_from_before_the_cheat_sheet_still_fills_the_form_in_chrome(self):
+        # settings.ini files written by earlier versions have no mode and no open_at.
+        with open(train_ticket.SETTINGS_FILE, "w", encoding="utf-8") as file:
+            file.write("[route]\nstart_station = 1020-板橋\ntickets = 2\n")
+        saved = train_ticket.read_settings_file()
+        self.assertEqual((saved["mode"], saved["open_at"]), ("chrome", ""))
+
+    def test_opening_right_away_is_saved_as_an_empty_time(self):
+        train_ticket.write_settings_file({**self.settings_before, "mode": "own_browser", "open_at": ""})
+        self.assertEqual(train_ticket.read_settings_file()["open_at"], "")
 
     def test_a_file_with_only_some_values_keeps_the_other_defaults(self):
         with open(train_ticket.SETTINGS_FILE, "w", encoding="utf-8") as file:
@@ -178,6 +193,139 @@ class PickTrainsTest(TrainTicketTestCase):
     def test_names_written_without_a_space_are_matched_too(self):
         regular, _ = train_ticket.pick_trains([train("自強(3000)193", "09:39"), train("區間快2001", "09:45")])
         self.assertEqual(self.names(regular), ["自強(3000)193"])
+
+
+class TypingTheCodeTest(unittest.TestCase):
+    def test_a_short_pause_while_reading_the_picture_does_not_send_the_code(self):
+        # What went wrong on 2026-12-02: 5 and then 3 characters were sent after 2.5 seconds.
+        self.assertFalse(train_ticket.code_is_finished("AB12C", 2.5))
+        self.assertFalse(train_ticket.code_is_finished("AB1", 2.5))
+        self.assertFalse(train_ticket.code_is_finished("AB12CD", train_ticket.TYPING_PAUSE_SECONDS - 0.1))
+
+    def test_a_long_pause_lets_the_script_press_the_button(self):
+        self.assertTrue(train_ticket.code_is_finished("AB12CD", train_ticket.TYPING_PAUSE_SECONDS))
+
+    def test_an_empty_box_is_never_finished(self):
+        self.assertFalse(train_ticket.code_is_finished("", 60))
+
+    def test_a_full_box_is_finished_at_once_when_the_page_gives_a_length(self):
+        self.assertTrue(train_ticket.code_is_finished("1234", 0.5, max_length=4))
+        self.assertFalse(train_ticket.code_is_finished("123", 0.5, max_length=4))
+        self.assertFalse(train_ticket.code_is_finished("1234", 0.1, max_length=4))
+
+
+class OpeningTimeTest(TrainTicketTestCase):
+    def test_a_time_later_today(self):
+        self.assertEqual(train_ticket.next_time(datetime(2026, 12, 3, 21, 15, 40), "23:30"),
+                         datetime(2026, 12, 3, 23, 30))
+
+    def test_a_time_that_has_passed_means_tomorrow(self):
+        self.assertEqual(train_ticket.next_time(datetime(2026, 12, 3, 21, 15, 40), "00:00"),
+                         datetime(2026, 12, 4, 0, 0))
+
+    def test_the_minute_that_is_running_counts_as_now(self):
+        # A scheduled task that starts a few seconds late must not wait a whole day.
+        self.assertEqual(train_ticket.next_time(datetime(2026, 12, 4, 0, 0, 20), "00:00"),
+                         datetime(2026, 12, 4, 0, 0))
+        self.assertEqual(train_ticket.next_time(datetime(2026, 12, 4, 0, 1, 0), "00:00"),
+                         datetime(2026, 12, 5, 0, 0))
+
+    def test_opening_right_away_books_what_is_on_sale_today(self):
+        thursday_night = datetime(2026, 12, 3, 23, 50)
+        self.assertEqual(train_ticket.ride_day_at_opening(thursday_night, weekday=5, open_at=""), date(2026, 12, 26))
+
+    def test_waiting_for_midnight_books_what_goes_on_sale_then(self):
+        # At 00:00 it is Friday, and on Fridays the Saturday 29 days ahead is on sale.
+        thursday_night = datetime(2026, 12, 3, 23, 50)
+        self.assertEqual(train_ticket.ride_day_at_opening(thursday_night, weekday=5, open_at="00:00"),
+                         date(2027, 1, 2))
+
+    def test_the_weekday_and_time_default_to_the_settings(self):
+        train_ticket.apply_settings({**self.settings_before, "ride_weekday": 5, "open_at": "00:00"})
+        self.assertEqual(train_ticket.ride_day_at_opening(datetime(2026, 12, 3, 23, 50)), date(2027, 1, 2))
+
+
+class OwnBrowserTest(TrainTicketTestCase):
+    def setUp(self):
+        super().setUp()
+        train_ticket.apply_settings({**self.settings_before, "start_station": "1000-臺北", "end_station": "1100-中壢",
+                                     "window_start": "09:00", "window_end": "11:00", "train_type": "自強(3000)",
+                                     "tickets": 2, "ride_weekday": 5, "mode": "own_browser", "open_at": ""})
+
+    def test_the_cheat_sheet_lists_the_fields_in_the_order_of_the_page(self):
+        rows = train_ticket.what_to_fill_in(date(2026, 12, 26))
+        self.assertEqual([name for name, _, _ in rows],
+                         ["出發站", "抵達站", "行程類型", "訂票方式", "一般座票數", "日期", "時段", "車種"])
+        shown = {name: value for name, value, _ in rows}
+        self.assertEqual(shown["出發站"], "臺北")
+        self.assertEqual(shown["一般座票數"], "2 張")
+        self.assertEqual(shown["時段"], "09:00 到 11:00")
+        self.assertEqual(shown["車種"], "自強(3000)")
+
+    def test_stations_and_date_can_be_copied_the_way_the_page_takes_them(self):
+        copied = {name: copy for name, _, copy in train_ticket.what_to_fill_in(date(2026, 12, 26))}
+        self.assertEqual(copied["出發站"], "1000-臺北")
+        self.assertEqual(copied["抵達站"], "1100-中壢")
+        self.assertEqual(copied["日期"], "2026/12/26")
+        self.assertIsNone(copied["訂票方式"])
+
+    def test_any_train_type_says_so(self):
+        train_ticket.apply_settings({**train_ticket.current_settings(), "train_type": ""})
+        shown = {name: value for name, value, _ in train_ticket.what_to_fill_in(date(2026, 12, 26))}
+        self.assertIn("不限車種", shown["車種"])
+
+    def test_the_booking_page_is_handed_to_the_default_browser(self):
+        with mock.patch.object(train_ticket.webbrowser, "open", return_value=True) as browser:
+            self.assertTrue(train_ticket.book_in_own_browser(date(2026, 12, 26), show_sheet=False))
+        browser.assert_called_once_with(train_ticket.BOOKING_URL, new=2)
+
+    def test_a_browser_that_does_not_open_is_reported(self):
+        with mock.patch.object(train_ticket.webbrowser, "open", return_value=False), \
+                self.assertLogs("train_ticket", level="ERROR") as logged:
+            self.assertFalse(train_ticket.book_in_own_browser(date(2026, 12, 26), show_sheet=False))
+        self.assertIn(train_ticket.BOOKING_URL, logged.output[0])  # so the person can open it by hand
+
+    def test_the_cheat_sheet_gets_the_rows_and_the_id_number_and_no_browser_is_driven(self):
+        train_ticket.write_id_file("A123456789")
+        with mock.patch.dict(os.environ), mock.patch.object(settings_window, "show_cheat_sheet",
+                                                              return_value=True) as sheet:
+            os.environ.pop(train_ticket.ID_ENV_VAR, None)
+            self.assertTrue(train_ticket.book_in_own_browser(date(2026, 12, 26), show_sheet=True))
+        rows, id_number, opens_at, open_page, earlier_booking = sheet.call_args.args
+        self.assertEqual(rows, train_ticket.what_to_fill_in(date(2026, 12, 26)))
+        self.assertEqual(id_number, "A123456789")
+        self.assertIsNone(opens_at)
+        self.assertIs(open_page, train_ticket.open_booking_page)
+        self.assertIsNone(earlier_booking)
+        self.assertIsNone(train_ticket.driver)
+
+    def test_the_cheat_sheet_is_told_when_to_open_the_page(self):
+        train_ticket.apply_settings({**train_ticket.current_settings(), "open_at": "00:00"})
+        with mock.patch.object(settings_window, "show_cheat_sheet", return_value=True) as sheet:
+            train_ticket.book_in_own_browser(show_sheet=True, now=datetime(2026, 12, 3, 23, 50))
+        rows, _, opens_at, _, _ = sheet.call_args.args
+        self.assertEqual(opens_at, datetime(2026, 12, 4, 0, 0))
+        self.assertIn(("日期", "2027/01/02", "2027/01/02"), rows)
+
+    def test_closing_the_cheat_sheet_before_the_page_opens_is_not_a_success(self):
+        with mock.patch.object(settings_window, "show_cheat_sheet", return_value=False):
+            self.assertFalse(train_ticket.book_in_own_browser(date(2026, 12, 26), show_sheet=True))
+
+
+class CheatSheetTextTest(unittest.TestCase):
+    def test_the_middle_of_the_id_number_is_hidden_on_the_screen(self):
+        self.assertEqual(settings_window.masked("A123456789"), "A12****789")
+        self.assertNotIn("3456", settings_window.masked("A123456789"))
+        self.assertEqual(settings_window.masked("AB12"), "****")
+
+    def test_time_left_is_said_the_way_a_person_says_it(self):
+        self.assertEqual(settings_window.countdown_text(2 * 3600 + 5 * 60 + 9), "2 小時 05 分 09 秒")
+        self.assertEqual(settings_window.countdown_text(5 * 60 + 9), "5 分 09 秒")
+        self.assertEqual(settings_window.countdown_text(9), "9 秒")
+
+    def test_the_last_second_is_not_shown_as_zero(self):
+        self.assertEqual(settings_window.countdown_text(0.2), "1 秒")
+        self.assertEqual(settings_window.countdown_text(-3), "0 秒")
 
 
 class BookingRecordTest(TrainTicketTestCase):
@@ -278,6 +426,10 @@ class SettingsWindowChoicesTest(TrainTicketTestCase):
             train_ticket.check_settings({**self.settings_before, "train_type": train_type})
         self.assertEqual(settings_window.MAX_TICKETS, train_ticket.MAX_TICKETS)
         self.assertEqual(len(settings_window.WEEKDAYS), 7)
+        self.assertEqual(tuple(settings_window.MODE_TEXTS), train_ticket.MODES)
+        for open_at in settings_window.OPEN_TIMES:
+            saved = "" if open_at == settings_window.OPEN_NOW else open_at
+            train_ticket.check_settings({**self.settings_before, "open_at": saved})
 
 
 if __name__ == "__main__":

@@ -9,8 +9,15 @@ The stations, weekday, time window, train type and number of tickets below are
 the defaults. A person can change them in the settings window (--setup, or
 every run of the .exe), which saves them in settings.ini.
 
+There are two ways to book, chosen in the settings window:
+- "chrome": the script drives a Chrome window and fills the pages in, as described above.
+- "own_browser": the script opens the booking page in the person's own browser, the
+  same as clicking a bookmark, and shows a cheat sheet that stays on top: what to fill
+  in, and buttons that copy the ID number, the stations and the date. It can wait for
+  a set time before opening the page. The script does not control that browser.
+
 The script never reads or solves the verification picture. When the page shows
-one, a person types the code in the Chrome window.
+one, a person types the code.
 """
 import argparse
 import configparser
@@ -19,6 +26,7 @@ import os
 import re
 import sys
 import time
+import webbrowser
 from datetime import date, datetime, timedelta
 
 from selenium import webdriver
@@ -44,6 +52,12 @@ WINDOW_END = "11:00"        # departures must be before this time
 TRAIN_TYPE = "自強(3000)"    # start of the train name; "" takes any train type
 TICKETS = 1
 RIDE_WEEKDAY = 5            # Monday is 0, so 5 is Saturday
+
+# ---- How to book ------------------------------------------------------------
+MODES = ("chrome", "own_browser")
+MODE = "chrome"             # "chrome": the script fills the pages in a Chrome window.
+                            # "own_browser": the person books in their own browser, with a cheat sheet.
+OPEN_AT = ""                # own_browser only: "" opens the page right away, "HH:MM" waits for that time
 
 # Tickets go on sale 28 days before the ride. On Fridays the following
 # Saturday and Sunday (29 and 30 days ahead) go on sale as well.
@@ -71,11 +85,17 @@ MAX_ATTEMPTS = 5            # how many times to start over when a page does not 
 PAGE_SETTLE_SECONDS = 6     # how long to wait for the page scripts to finish after loading
 CODE_WAIT_SECONDS = 180     # how long to wait for a person to type the verification code
 PERSON_WAIT_SECONDS = 600   # how long to wait for a person to fill and send the booking form
-TYPING_PAUSE_SECONDS = 2.5  # the code counts as finished when it stops changing for this long
+# The person is expected to press Enter after the code. Only when the code has not changed
+# for this long does the script press the button for them. It used to be 2.5 seconds: on
+# 2026-12-02 that sent two half-typed codes while the person was still reading the picture.
+TYPING_PAUSE_SECONDS = 8
 
 QUERY_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip119/queryTime"
 NO_RESULT_TEXT = "查無資料"  # shown by the result page when no train has seats
 BUSINESS_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip125/query"
+# 個人訂票, the 快速 tab: one page that books the first train with seats in a time range.
+# This is the page the person fills in themselves in "own_browser" mode.
+BOOKING_URL = "https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip121/query"
 LOG_FILE = os.path.join(APP_DIR, "logs", "train_ticket.log")
 # One line per booking the script made, so that a second run does not book the same date again.
 BOOKED_FILE = os.path.join(APP_DIR, "logs", "booked.txt")
@@ -100,7 +120,8 @@ def set_up_logging():
 def current_settings():
     return {"start_station": START_STATION, "end_station": END_STATION,
             "window_start": WINDOW_START, "window_end": WINDOW_END,
-            "train_type": TRAIN_TYPE, "tickets": TICKETS, "ride_weekday": RIDE_WEEKDAY}
+            "train_type": TRAIN_TYPE, "tickets": TICKETS, "ride_weekday": RIDE_WEEKDAY,
+            "mode": MODE, "open_at": OPEN_AT}
 
 
 def check_settings(settings):
@@ -119,14 +140,19 @@ def check_settings(settings):
         raise ValueError("tickets must be 1 to %s" % MAX_TICKETS)
     if not 0 <= settings["ride_weekday"] <= 6:
         raise ValueError("ride_weekday must be 0 (Monday) to 6 (Sunday)")
+    if settings["mode"] not in MODES:
+        raise ValueError("mode must be chrome or own_browser, not %r" % settings["mode"])
+    if settings["open_at"] and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", settings["open_at"]):
+        raise ValueError("open_at must be empty or a time like 00:00, not %r" % settings["open_at"])
 
 
 def apply_settings(settings):
-    global START_STATION, END_STATION, WINDOW_START, WINDOW_END, TRAIN_TYPE, TICKETS, RIDE_WEEKDAY
+    global START_STATION, END_STATION, WINDOW_START, WINDOW_END, TRAIN_TYPE, TICKETS, RIDE_WEEKDAY, MODE, OPEN_AT
     check_settings(settings)
     START_STATION, END_STATION = settings["start_station"], settings["end_station"]
     WINDOW_START, WINDOW_END = settings["window_start"], settings["window_end"]
     TRAIN_TYPE, TICKETS, RIDE_WEEKDAY = settings["train_type"], settings["tickets"], settings["ride_weekday"]
+    MODE, OPEN_AT = settings["mode"], settings["open_at"]
 
 
 def read_settings_file():
@@ -151,6 +177,8 @@ def write_settings_file(settings):
     with open(SETTINGS_FILE, "w", encoding="utf-8") as file:
         file.write("# 由設定視窗寫入。可以用記事本改，或刪掉這個檔案回到預設值。\n"
                    "# ride_weekday: 0 是週一，5 是週六，6 是週日。train_type 留空表示不限車種。\n"
+                   "# mode: chrome 是程式開 Chrome 自動填表；own_browser 是開你自己的瀏覽器加一張小抄。\n"
+                   "# open_at: 只有 own_browser 會用。留空是馬上開網頁，寫 00:00 這樣的時間就等到那時才開。\n"
                    "[route]\n")
         for key, value in settings.items():
             file.write("%s = %s\n" % (key, value))
@@ -166,6 +194,23 @@ def latest_bookable_ride_day(today, weekday=None):
     days_ahead = BOOKING_DAYS_AHEAD + (FRIDAY_EXTRA_DAYS if today.weekday() == FRIDAY else 0)
     last_day_on_sale = today + timedelta(days=days_ahead)
     return last_day_on_sale - timedelta(days=(last_day_on_sale.weekday() - weekday) % 7)
+
+
+def next_time(now, time_of_day):
+    """The next moment the clock shows time_of_day ("HH:MM"). The minute that is running counts."""
+    hour, minute = (int(part) for part in time_of_day.split(":"))
+    moment = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return moment if now < moment + timedelta(minutes=1) else moment + timedelta(days=1)
+
+
+def ride_day_at_opening(now, weekday=None, open_at=None):
+    """The ride date for "own_browser": the latest wanted weekday on sale on the day the page opens.
+
+    Waiting for 00:00 opens the page on the next day, when one more day is on sale.
+    """
+    open_at = OPEN_AT if open_at is None else open_at
+    opening = next_time(now, open_at) if open_at else now
+    return latest_bookable_ride_day(opening.date(), weekday)
 
 
 def read_id_file():
@@ -312,11 +357,25 @@ def log_new_messages(known_messages):
             logger.info("Page message: %s", message if len(message) <= 200 else message[:200] + "…")
 
 
+def code_is_finished(value, idle_seconds, max_length=None):
+    """True when the script may press the button in place of the person.
+
+    value: what the code box holds. idle_seconds: how long it has not changed.
+    max_length: how many characters the box takes, when the page says so.
+    """
+    if not value:
+        return False
+    if max_length and len(value) >= max_length:
+        return idle_seconds >= 0.5
+    return idle_seconds >= TYPING_PAUSE_SECONDS
+
+
 def wait_for_person_to_type_code():
     """Wait until a person has typed the verification code in the browser.
 
-    Returns "none" (no code box), "typed", "submitted" (the person pressed
-    Enter or the form button) or "timeout".
+    Returns "none" (no code box), "typed" (the code stopped changing, the script
+    presses the button), "submitted" (the person pressed Enter or the form
+    button) or "timeout".
     """
     code_inputs = visible(driver.find_elements(By.ID, "verifyCode"))
     if not code_inputs:
@@ -328,8 +387,8 @@ def wait_for_person_to_type_code():
         "arguments[0].scrollIntoView({block: 'center'}); arguments[0].focus();", code_input)
     max_length = code_input.get_attribute("maxlength")
     max_length = int(max_length) if max_length and max_length.isdigit() and int(max_length) > 0 else None
-    logger.info(">>> Please type the verification code in the Chrome window (waiting up to %s s).",
-                CODE_WAIT_SECONDS)
+    logger.info(">>> Please type the verification code in the Chrome window, then press Enter "
+                "(waiting up to %s s).", CODE_WAIT_SECONDS)
 
     deadline = time.time() + CODE_WAIT_SECONDS
     last_value = ""
@@ -337,13 +396,12 @@ def wait_for_person_to_type_code():
     try:
         while time.time() < deadline:
             value = code_input.get_attribute("value") or ""
-            idle = time.time() - last_change
             if value != last_value:
                 last_value = value
                 last_change = time.time()
-            elif value and (idle >= TYPING_PAUSE_SECONDS
-                            or (max_length and len(value) >= max_length and idle >= 0.5)):
-                logger.info("Verification code typed (%s characters).", len(value))
+            elif code_is_finished(value, time.time() - last_change, max_length):
+                logger.info("Verification code typed (%s characters) and left alone for %s s. "
+                            "Pressing the button for the person.", len(value), TYPING_PAUSE_SECONDS)
                 return "typed"
             time.sleep(0.2)
     except StaleElementReferenceException:
@@ -632,6 +690,72 @@ def fill_business_form(ride_day, business_trains):
                 "" if id_number else " except for your ID number")
 
 
+# ---- Booking in the person's own browser ---------------------------------------
+
+def what_to_fill_in(ride_day):
+    """The fields of the 快速 booking page, top to bottom, without the ID number.
+
+    Each one is (name on the page, what to choose, text worth copying or None).
+    The station boxes take "code-name", which is also what the page shows after a choice.
+    """
+    day = ride_day.strftime("%Y/%m/%d")
+    return [
+        ("出發站", START_STATION.split("-", 1)[1], START_STATION),
+        ("抵達站", END_STATION.split("-", 1)[1], END_STATION),
+        ("行程類型", "單程", None),
+        ("訂票方式", "依時段", None),
+        ("一般座票數", "%s 張" % TICKETS, None),
+        ("日期", day, day),
+        ("時段", "%s 到 %s" % (WINDOW_START, WINDOW_END), None),
+        ("車種", TRAIN_TYPE or "不用點（不限車種）", None),
+    ]
+
+
+def open_booking_page():
+    """Open the booking page in the person's default browser, the same as clicking a bookmark."""
+    if webbrowser.open(BOOKING_URL, new=2):
+        logger.info("Opened the booking page in the default browser.")
+        return True
+    logger.error("Could not hand the page to a browser. Open it yourself: %s", BOOKING_URL)
+    return False
+
+
+def book_in_own_browser(ride_day=None, show_sheet=True, now=None):
+    """Open the booking page in the person's own browser and tell them what to fill in.
+
+    ride_day: a date to use, or None for the latest wanted weekday on sale when the page opens.
+    show_sheet: show the cheat sheet window. Without it the choices are only logged.
+    Returns True when the page was opened.
+    """
+    now = now or datetime.now()
+    opens_at = next_time(now, OPEN_AT) if OPEN_AT else None
+    if ride_day is None:
+        ride_day = ride_day_at_opening(now)
+    rows = what_to_fill_in(ride_day)
+    logger.info("Ride date: %s (%s). The person books in their own browser. To fill in on the page:",
+                ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"))
+    for name, value, _ in rows:
+        logger.info("  %s: %s", name, value)
+    earlier_booking = recorded_booking(ride_day)
+    if earlier_booking:
+        logger.warning("This script already booked for this date: %s.", earlier_booking)
+
+    if show_sheet:
+        from settings_window import show_cheat_sheet
+        if opens_at:
+            logger.info("The cheat sheet opens the booking page at %s.", opens_at.strftime("%Y/%m/%d %H:%M"))
+        opened = show_cheat_sheet(rows, read_id_number(), opens_at, open_booking_page, earlier_booking)
+        if not opened:
+            logger.info("The cheat sheet was closed before the booking page was opened.")
+        return opened
+
+    if opens_at:
+        logger.info("Waiting until %s to open the booking page.", opens_at.strftime("%Y/%m/%d %H:%M"))
+        while datetime.now() < opens_at:
+            time.sleep(min(1.0, max(0.05, (opens_at - datetime.now()).total_seconds())))
+    return open_booking_page()
+
+
 # ---- Main ---------------------------------------------------------------------
 
 def parse_arguments():
@@ -650,6 +774,15 @@ def parse_arguments():
                         help="(.exe only) do not open the settings window, use settings.ini as it is")
     parser.add_argument("--again", action="store_true",
                         help="book even when a booking for this ride date is already on record")
+    how = parser.add_mutually_exclusive_group()
+    how.add_argument("--own-browser", action="store_true",
+                     help="open the booking page in your own browser and show a cheat sheet; you fill it in")
+    how.add_argument("--chrome", action="store_true",
+                     help="let the script fill the pages in a Chrome window, whatever settings.ini says")
+    parser.add_argument("--open-at", metavar="HH:MM",
+                        help="(own browser) wait for this time before opening the page; \"\" opens it right away")
+    parser.add_argument("--no-cheat-sheet", action="store_true",
+                        help="(own browser) only open the page and log what to fill in")
     return parser.parse_args()
 
 
@@ -713,9 +846,24 @@ def main():
             logger.error("Cannot use %s: %s. Fix the file or delete it.", SETTINGS_FILE, error)
             return 1
         logger.warning("Ignoring %s: %s.", SETTINGS_FILE, error)
+
+    # What was asked for on the command line wins over settings.ini.
+    asked = {}
+    if arguments.own_browser or arguments.chrome:
+        asked["mode"] = "own_browser" if arguments.own_browser else "chrome"
+    if arguments.open_at is not None:
+        asked["open_at"] = arguments.open_at.strip()
+    if asked:
+        try:
+            apply_settings({**current_settings(), **asked})
+        except ValueError as error:
+            logger.error("Cannot use what was asked for: %s.", error)
+            return 1
+
     if use_window:
         from settings_window import ask_settings
-        answer = ask_settings(current_settings(), lambda weekday: latest_bookable_ride_day(date.today(), weekday),
+        answer = ask_settings(current_settings(),
+                              lambda weekday, open_at="": ride_day_at_opening(datetime.now(), weekday, open_at),
                               id_number=read_id_file(), dry_run=arguments.dry_run)
         if answer is None:
             logger.info("The settings window was closed without starting. Nothing was done.")
@@ -724,10 +872,13 @@ def main():
         write_settings_file(answer["settings"])
         write_id_file(answer["id_number"])
         arguments.dry_run = answer["dry_run"]
-    if arguments.ride_date:
-        ride_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date()
-    else:
-        ride_day = latest_bookable_ride_day(date.today())
+    given_day = datetime.strptime(arguments.ride_date, "%Y/%m/%d").date() if arguments.ride_date else None
+
+    if MODE == "own_browser":
+        # The person does everything on the page, so no Chrome window is started here.
+        return 0 if book_in_own_browser(given_day, show_sheet=not arguments.no_cheat_sheet) else 1
+
+    ride_day = given_day or latest_bookable_ride_day(date.today())
     logger.info("Ride date: %s (%s). Looking for %s from %s to %s, leaving %s or later and before %s.",
                 ride_day.strftime("%Y/%m/%d"), ride_day.strftime("%A"), train_type_name(),
                 START_STATION, END_STATION, WINDOW_START, WINDOW_END)
@@ -764,8 +915,9 @@ def main():
 if __name__ == "__main__":
     exit_code = main()
     # Started by double-clicking the .exe, the console closes as soon as the script
-    # ends. Keep it open so the person can read what happened.
-    if FROZEN and sys.stdin and sys.stdin.isatty():
+    # ends. Keep it open so the person can read what happened. After the cheat sheet
+    # there is nothing to read unless something went wrong.
+    if FROZEN and sys.stdin and sys.stdin.isatty() and (MODE == "chrome" or exit_code != 0):
         print()
         input("Press Enter to close this window.")
     sys.exit(exit_code)

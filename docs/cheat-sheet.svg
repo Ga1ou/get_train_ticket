@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img" aria-labelledby="t d">
+  <title id="t">自己訂：瀏覽器加一張小抄</title>
+  <desc id="d">A drawing of the railway booking page in a browser, with a small cheat sheet window on top of it. The cheat sheet counts down to the time the page opens and has copy buttons for the ID number, the station and the date. Three tips: the page opens at a set time, values are copied with one click, and the person types the verification code.</desc>
+  <defs>
+    <style>
+      .serif { font-family: Georgia, 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif; }
+      .sans  { font-family: 'Helvetica Neue', Helvetica, Arial, 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+      .mono  { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, 'Noto Sans TC', 'Noto Sans CJK TC', monospace; }
+      .field { font-size: 14px; fill: #1F3B3A; }
+      .note  { font-size: 14px; fill: #5E7472; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#E86A4F"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="480" rx="28" fill="#F7F5EF"/>
+
+  <text x="50" y="62" class="serif" font-size="30" font-weight="700" fill="#1F3B3A">自己訂：瀏覽器加一張小抄</text>
+  <text x="50" y="92" class="sans" font-size="17" fill="#5E7472">程式只開網頁和小抄，網頁上的每一格都是你自己填</text>
+
+  <!-- The booking page in the person's own browser -->
+  <g>
+    <rect x="50" y="120" width="440" height="320" rx="16" fill="#FFFFFF" stroke="#1F3B3A" stroke-width="2.5"/>
+    <path d="M50 154 V136 Q50 120 66 120 H474 Q490 120 490 136 V154 Z" fill="#1F3B3A"/>
+    <circle cx="74" cy="137" r="5" fill="#E86A4F"/>
+    <circle cx="92" cy="137" r="5" fill="#E9B44C"/>
+    <circle cx="110" cy="137" r="5" fill="#3E8E7E"/>
+    <rect x="130" y="127" width="220" height="20" rx="10" fill="#F7F5EF"/>
+    <text x="144" y="142" class="sans" font-size="12" fill="#1F3B3A">台鐵　個人訂票</text>
+
+    <text x="150" y="189" text-anchor="end" class="sans field">身分證字號</text>
+    <rect x="160" y="170" width="150" height="28" rx="6" fill="#F6DCD2" stroke="#E86A4F" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="150" y="225" text-anchor="end" class="sans field">出發站</text>
+    <rect x="160" y="206" width="150" height="28" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="172" y="225" class="sans field">1000-臺北</text>
+    <text x="150" y="261" text-anchor="end" class="sans field">抵達站</text>
+    <rect x="160" y="242" width="150" height="28" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="172" y="261" class="sans field">1100-中壢</text>
+    <text x="150" y="297" text-anchor="end" class="sans field">日期</text>
+    <rect x="160" y="278" width="150" height="28" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="172" y="297" class="sans field">2027/01/02</text>
+    <text x="150" y="333" text-anchor="end" class="sans field">時段</text>
+    <rect x="160" y="314" width="150" height="28" rx="6" fill="#F7F5EF" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="172" y="333" class="sans field">09:00 到 11:00</text>
+    <text x="150" y="369" text-anchor="end" class="sans field">驗證碼</text>
+    <rect x="160" y="350" width="150" height="28" rx="6" fill="#F8E6B8" stroke="#1F3B3A" stroke-width="1.5"/>
+    <text x="172" y="369" class="sans field">你自己看圖打</text>
+    <rect x="160" y="394" width="90" height="32" rx="6" fill="#E86A4F"/>
+    <text x="205" y="415" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#F7F5EF">訂票</text>
+    <text x="262" y="415" class="sans note">你自己按</text>
+  </g>
+
+  <!-- The cheat sheet, on top of the browser -->
+  <g>
+    <rect x="408" y="158" width="300" height="280" rx="14" fill="#1F3B3A" opacity="0.14"/>
+    <rect x="400" y="150" width="300" height="280" rx="14" fill="#FFFFFF" stroke="#1F3B3A" stroke-width="2.5"/>
+    <path d="M400 190 V164 Q400 150 414 150 H686 Q700 150 700 164 V190 Z" fill="#E86A4F"/>
+    <text x="418" y="177" class="serif" font-size="20" font-weight="700" fill="#F7F5EF">訂票小抄</text>
+    <text x="682" y="176" text-anchor="end" class="sans" font-size="12" fill="#F7F5EF">永遠在最上層</text>
+    <rect x="401.25" y="190" width="297.5" height="46" fill="#F8E6B8"/>
+    <text x="418" y="209" class="sans" font-size="14" font-weight="700" fill="#1F3B3A">00:00 自動打開訂票網頁</text>
+    <text x="418" y="228" class="sans" font-size="13" fill="#5E7472">還有 2 小時 05 分 09 秒</text>
+
+    <text x="494" y="266" text-anchor="end" class="sans note">身分證字號</text>
+    <text x="504" y="267" class="sans" font-size="16" font-weight="700" fill="#1F3B3A">A12****789</text>
+    <rect x="630" y="249" width="54" height="26" rx="6" fill="#E86A4F"/>
+    <text x="657" y="267" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#F7F5EF">已複製</text>
+    <text x="494" y="300" text-anchor="end" class="sans note">出發站</text>
+    <text x="504" y="301" class="sans" font-size="16" font-weight="700" fill="#1F3B3A">臺北</text>
+    <rect x="630" y="283" width="54" height="26" rx="6" fill="#F6DCD2"/>
+    <text x="657" y="301" text-anchor="middle" class="sans" font-size="13" fill="#1F3B3A">複製</text>
+    <text x="494" y="334" text-anchor="end" class="sans note">日期</text>
+    <text x="504" y="335" class="sans" font-size="16" font-weight="700" fill="#1F3B3A">2027/01/02</text>
+    <rect x="630" y="317" width="54" height="26" rx="6" fill="#F6DCD2"/>
+    <text x="657" y="335" text-anchor="middle" class="sans" font-size="13" fill="#1F3B3A">複製</text>
+    <text x="494" y="368" text-anchor="end" class="sans note">時段</text>
+    <text x="504" y="369" class="sans" font-size="16" font-weight="700" fill="#1F3B3A">09:00 到 11:00</text>
+    <line x1="418" y1="386" x2="682" y2="386" stroke="#D6E8EE" stroke-width="2"/>
+    <text x="418" y="410" class="sans" font-size="13" fill="#5E7472">照順序填，最後自己按「訂票」</text>
+  </g>
+
+  <!-- Copy on the sheet, paste on the page -->
+  <path d="M398 262 C 366 262, 352 214, 318 190" fill="none" stroke="#E86A4F" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <rect x="322" y="236" width="66" height="22" rx="11" fill="#F7F5EF" stroke="#E86A4F" stroke-width="1.5"/>
+  <text x="355" y="252" text-anchor="middle" class="mono" font-size="12" fill="#1F3B3A">Ctrl + V</text>
+
+  <g>
+    <rect x="730" y="120" width="220" height="96" rx="20" fill="#D6E8EE"/>
+    <text x="750" y="160" class="serif" font-size="20" font-weight="700" fill="#1F3B3A">時間到自動開</text>
+    <text x="750" y="188" class="sans note">也可以按「現在就開」</text>
+  </g>
+  <g>
+    <rect x="730" y="232" width="220" height="96" rx="20" fill="#F8E6B8"/>
+    <text x="750" y="272" class="serif" font-size="20" font-weight="700" fill="#1F3B3A">按一下就複製</text>
+    <text x="750" y="300" class="sans note">站名、日期、身分證字號</text>
+  </g>
+  <g>
+    <rect x="730" y="344" width="220" height="96" rx="20" fill="#CFE6DC"/>
+    <text x="750" y="384" class="serif" font-size="20" font-weight="700" fill="#1F3B3A">驗證碼自己打</text>
+    <text x="750" y="412" class="sans note">程式不碰你的瀏覽器</text>
+  </g>
+</svg>
