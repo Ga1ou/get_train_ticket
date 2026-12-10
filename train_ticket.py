@@ -49,7 +49,8 @@ START_STATION = "1000-臺北"
 END_STATION = "1100-中壢"
 WINDOW_START = "09:00"      # earliest departure
 WINDOW_END = "11:00"        # departures must be before this time
-TRAIN_TYPE = "自強(3000)"    # start of the train name; "" takes any train type
+TRAIN_TYPES = ("自強(3000)", "太魯閣", "普悠瑪", "自強", "莒光", "復興")  # the six on the railway's booking page
+TRAIN_TYPE = "自強(3000)"    # one of TRAIN_TYPES; "" takes any train type
 TICKETS = 1
 RIDE_WEEKDAY = 5            # Monday is 0, so 5 is Saturday
 
@@ -140,6 +141,9 @@ def check_settings(settings):
         raise ValueError("tickets must be 1 to %s" % MAX_TICKETS)
     if not 0 <= settings["ride_weekday"] <= 6:
         raise ValueError("ride_weekday must be 0 (Monday) to 6 (Sunday)")
+    if settings["train_type"] and settings["train_type"] not in TRAIN_TYPES:
+        raise ValueError("train_type must be empty or one of %s, not %r"
+                         % (", ".join(TRAIN_TYPES), settings["train_type"]))
     if settings["mode"] not in MODES:
         raise ValueError("mode must be chrome or own_browser, not %r" % settings["mode"])
     if settings["open_at"] and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", settings["open_at"]):
@@ -176,7 +180,8 @@ def read_settings_file():
 def write_settings_file(settings):
     with open(SETTINGS_FILE, "w", encoding="utf-8") as file:
         file.write("# 由設定視窗寫入。可以用記事本改，或刪掉這個檔案回到預設值。\n"
-                   "# ride_weekday: 0 是週一，5 是週六，6 是週日。train_type 留空表示不限車種。\n"
+                   "# ride_weekday: 0 是週一，5 是週六，6 是週日。\n"
+                   "# train_type: " + "、".join(TRAIN_TYPES) + " 其中一個，留空表示不限車種。\n"
                    "# mode: chrome 是程式開 Chrome 自動填表；own_browser 是開你自己的瀏覽器加一張小抄。\n"
                    "# open_at: 只有 own_browser 會用。留空是馬上開網頁，寫 00:00 這樣的時間就等到那時才開。\n"
                    "[route]\n")
@@ -502,10 +507,18 @@ def number_of(train):
     return re.search(r"(\d+)$", train["name"]).group(1)
 
 
+def is_wanted_type(name):
+    """True when the train's name is the wanted type followed by the train number.
+
+    The whole type has to match, so 自強 does not take the 自強(3000) trains.
+    """
+    return not TRAIN_TYPE or re.fullmatch(re.escape(TRAIN_TYPE) + r"\s*\d+", name) is not None
+
+
 def pick_trains(trains):
     """Split the wanted trains into those with regular seats and those with 騰雲座艙 seats."""
     wanted = [train for train in trains
-              if train["name"].startswith(TRAIN_TYPE) and WINDOW_START <= train["departure"] < WINDOW_END]
+              if is_wanted_type(train["name"]) and WINDOW_START <= train["departure"] < WINDOW_END]
     for train in wanted:
         logger.info("  %s -> %s  %s  %s  %s", train["departure"], train["arrival"], train["name"],
                     "騰雲座艙" if train["business"] else "一般座",

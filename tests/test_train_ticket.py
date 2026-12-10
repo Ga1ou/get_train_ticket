@@ -82,6 +82,7 @@ class SettingsTest(TrainTicketTestCase):
             {"start_station": "臺北"},
             {"end_station": self.settings_before["start_station"]},
             {"mode": "firefox"},
+            {"train_type": "區間快"},
             {"open_at": "24:00"},
             {"open_at": "midnight"},
         ]
@@ -184,6 +185,20 @@ class PickTrainsTest(TrainTicketTestCase):
         train_ticket.apply_settings({**train_ticket.current_settings(), "train_type": ""})
         regular, _ = train_ticket.pick_trains([train("莒光 511", "09:30"), train("自強(3000) 116", "10:00")])
         self.assertEqual(self.names(regular), ["莒光 511", "自強(3000) 116"])
+
+    def test_each_type_takes_only_its_own_trains(self):
+        trains = [train("自強(3000) 112", "09:00"), train("太魯閣 408", "09:10"), train("普悠瑪 218", "09:20"),
+                  train("自強 110", "09:30"), train("莒光 511", "09:40"), train("復興 681", "09:50")]
+        for train_type in train_ticket.TRAIN_TYPES:
+            train_ticket.apply_settings({**train_ticket.current_settings(), "train_type": train_type})
+            regular, _ = train_ticket.pick_trains(trains)
+            self.assertEqual([name.rsplit(" ", 1)[0] for name in self.names(regular)], [train_type])
+
+    def test_plain_tze_chiang_does_not_take_the_3000_trains(self):
+        train_ticket.apply_settings({**train_ticket.current_settings(), "train_type": "自強"})
+        regular, _ = train_ticket.pick_trains([train("自強(3000) 112", "09:00"), train("自強 110", "09:30"),
+                                               train("自強139", "09:45")])
+        self.assertEqual(self.names(regular), ["自強 110", "自強139"])
 
     def test_train_number(self):
         self.assertEqual(train_ticket.number_of(train("自強(3000) 116", "10:00")), "116")
@@ -424,6 +439,8 @@ class SettingsWindowChoicesTest(TrainTicketTestCase):
             self.assertTrue(re.fullmatch(r"([01]\d|2[0-3]):(00|30)|23:59", time_of_day), time_of_day)
         for train_type in settings_window.TRAIN_TYPES.values():
             train_ticket.check_settings({**self.settings_before, "train_type": train_type})
+        self.assertEqual(tuple(value for value in settings_window.TRAIN_TYPES.values() if value),
+                         train_ticket.TRAIN_TYPES)
         self.assertEqual(settings_window.MAX_TICKETS, train_ticket.MAX_TICKETS)
         self.assertEqual(len(settings_window.WEEKDAYS), 7)
         self.assertEqual(tuple(settings_window.MODE_TEXTS), train_ticket.MODES)

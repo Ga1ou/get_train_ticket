@@ -15,7 +15,9 @@ from stations import STATIONS
 
 WEEKDAYS = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]  # index is date.weekday()
 TIMES = ["%02d:%02d" % (hour, minute) for hour in range(24) for minute in (0, 30)] + ["23:59"]
-TRAIN_TYPES = {"自強(3000)": "自強(3000)", "不限車種": ""}  # shown text -> start of the train name
+# Shown text -> the value kept in settings.ini. The six types are the ones on the railway's booking page.
+TRAIN_TYPES = {"自強(3000)": "自強(3000)", "太魯閣": "太魯閣", "普悠瑪": "普悠瑪", "自強": "自強", "莒光": "莒光",
+               "復興": "復興", "不限車種": ""}
 MAX_TICKETS = 6  # the most tickets the railway sells in one booking
 
 # How to book: the value kept in settings.ini -> the sentence the person chooses.
