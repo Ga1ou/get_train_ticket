@@ -2,6 +2,8 @@
 
 # get_train_ticket
 
+> **English summary.** A small Windows tool for booking Taiwan Railway tickets. You pick the stations, the weekday, the time window and the train type in a settings window. The tool works out the latest ride date on sale, then either fills in the booking form in a Chrome window driven by Selenium, or opens the railway's quick booking page in your own browser next to a cheat sheet with copy buttons. You type the verification code yourself in both cases. Each release has a standalone exe built by GitHub Actions, and the unit tests run on every push.
+
 在台鐵網站訂「最新開賣的週六早上、臺北到中壢的自強(3000)」的小工具。有兩種訂法，在設定視窗選：
 
 | 訂法 | 程式做的事 | 你做的事 |
