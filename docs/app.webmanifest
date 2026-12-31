@@ -1,0 +1,29 @@
+{
+  "name": "台鐵訂票小幫手",
+  "short_name": "台鐵訂票",
+  "description": "選車站、星期、時段，算出現在訂得到的最晚一天，給你一張訂票小抄和打開台鐵訂票頁的按鈕。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F0E6",
+  "theme_color": "#B04F2C",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

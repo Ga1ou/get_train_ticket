@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">台鐵訂票小幫手</title>
+  <!-- The picture phones show on the home screen: the front of a train on its rails.
+       The train stays inside the middle of the square, so a round mask cuts nothing off. -->
+  <rect width="512" height="512" fill="#B04F2C"/>
+  <g fill="none" stroke="#FBF8F1" stroke-width="20" stroke-linecap="round">
+    <path d="M196 372 L166 420"/>
+    <path d="M316 372 L346 420"/>
+  </g>
+  <rect x="136" y="96" width="240" height="280" rx="56" fill="#FBF8F1"/>
+  <rect x="168" y="136" width="176" height="100" rx="22" fill="#26231E"/>
+  <rect x="236" y="262" width="40" height="12" rx="6" fill="#EBE3D3"/>
+  <circle cx="198" cy="306" r="22" fill="#B04F2C"/>
+  <circle cx="314" cy="306" r="22" fill="#B04F2C"/>
+</svg>

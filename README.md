@@ -2,7 +2,7 @@
 
 # get_train_ticket
 
-> **English summary.** A small Windows tool for booking Taiwan Railway tickets. You pick the stations, the weekday, the time window and the train type in a settings window. The tool works out the latest ride date on sale, then either fills in the booking form in a Chrome window driven by Selenium, or opens the railway's quick booking page in your own browser next to a cheat sheet with copy buttons. You type the verification code yourself in both cases. Each release has a standalone exe built by GitHub Actions, and the unit tests run on every push.
+> **English summary.** A small Windows tool for booking Taiwan Railway tickets. You pick the stations, the weekday, the time window and the train type in a settings window. The tool works out the latest ride date on sale, then either fills in the booking form in a Chrome window driven by Selenium, or opens the railway's quick booking page in your own browser next to a cheat sheet with copy buttons. You type the verification code yourself in both cases. Each release has a standalone exe built by GitHub Actions, and the unit tests run on every push. A phone page on GitHub Pages gives the same cheat sheet without installing anything.
 
 在台鐵網站訂「最新開賣的週六早上、臺北到中壢的自強(3000)」的小工具。有兩種訂法，在設定視窗選：
 
@@ -12,6 +12,8 @@
 | [自己訂：瀏覽器加一張小抄](#自己訂瀏覽器加一張小抄) | 時間到了用你平常的瀏覽器打開訂票頁，旁邊放一張置頂的小抄 | 照小抄填表、輸入驗證碼、按「訂票」 |
 
 > 兩種訂法，程式都不會辨識驗證碼圖片。頁面要求驗證碼時，由你本人輸入。
+
+手機不能執行 exe。手機請用瀏覽器打開 **https://ga1ou.github.io/get_train_ticket/** ，不用安裝，見[手機版](#手機版打開網址就能用)。
 
 ## Chrome 自動填表做了什麼
 
@@ -84,6 +86,61 @@
 - 這種訂法程式不知道你有沒有訂到，所以不會寫進 `logs/booked.txt`。
 
 台鐵的規定：訂了票要在期限內付款或取消。自 2025-04-14 起，一個月內累積 6 次訂票未付款，會被停權 1 個月（已完成網路付款的不算）。這一條是 2026-12-03 從台鐵個人訂票頁抄下來的。
+
+## 手機版：打開網址就能用
+
+![手機版的三個畫面](docs/phone_page.png)
+
+手機不能執行 exe，所以另外做了一個網頁，放在 GitHub Pages（GitHub 免費幫 repo 放網頁的功能）。用手機的瀏覽器打開就能用，不用安裝：
+
+**https://ga1ou.github.io/get_train_ticket/**
+
+它做的事和上面的「自己訂：瀏覽器加一張小抄」一樣，只是搬到手機上：
+
+| 步驟 | 誰做 | 說明 |
+| :-: | --- | --- |
+| 1 | 你 | 選出發站、抵達站、星期幾、幾點訂、時段、車種、張數，按「下一步：看小抄」。站名可以打字找，打「台北」找得到「臺北」。 |
+| 2 | 網頁 | 算出乘車日（規則和電腦版相同），顯示小抄：台鐵網頁上每一格要填什麼。站名和日期旁邊有「複製」。 |
+| 3 | 你 | 按最下面的「打開台鐵訂票頁」，訂票頁會開在新的分頁。 |
+| 4 | 你 | 照小抄填表，輸入身分證字號和驗證碼，自己按「訂票」。要再看小抄，切回原來那一頁。 |
+
+「幾點訂」選了時間（例如 `00:00`）：小抄最上面會倒數，乘車日照那個時間點算。時間到了，網頁不會自己打開訂票頁，要你自己按按鈕。
+
+和電腦版不一樣的地方：
+
+| | 電腦版 exe | 手機版網頁 |
+| --- | --- | --- |
+| 安裝 | 下載 exe | 不用，打開網址 |
+| 訂法 | Chrome 自動填表，或自己訂加小抄 | 只有自己訂加小抄 |
+| 選了幾點訂 | 時間到自動打開訂票頁 | 只倒數，訂票頁要自己按 |
+| 身分證字號 | 可以存在這台電腦，小抄上有「複製」 | 不存，在台鐵網頁上自己輸入 |
+| 上次選的記在哪 | exe 旁邊的 `settings.ini` | 這支手機的瀏覽器裡 |
+
+### 加到手機主畫面
+
+加了之後手機桌面會多一個圖示，點下去就打開，不用再找網址。選單的名稱可能隨手機版本略有不同。
+
+- iPhone（Safari）：按下方的分享鈕，選「加入主畫面」。
+- Android（Chrome）：按右上角的「⋮」，選「加到主畫面」。
+
+### 網頁不會把資料傳出去
+
+- 網頁上沒有填身分證字號的地方。能打字的只有兩個找站名的格子。
+- 為什麼不存身分證字號：`ga1ou.github.io` 底下的每個網頁共用同一塊瀏覽器儲存空間，存在這裡，同一個網址底下的其他網頁也讀得到。所以手機版不存。
+- 網頁被設定成只能讀自己的檔案，自己不能對外傳送任何東西。這條規則寫在 `docs/index.html` 開頭（Content-Security-Policy），由瀏覽器負責擋。
+- 上次選的車站、星期幾、幾點訂、時段、車種、張數記在手機瀏覽器裡，不會離開手機。清除瀏覽資料就沒了。
+- 按鈕打開的是台鐵的網站，在那裡填的資料由台鐵處理。
+
+### GitHub Pages 的設定（只要設一次）
+
+在這個 repo 的 Settings → Pages：Source 選「Deploy from a branch」，Branch 選 `master`，按 Save。旁邊的資料夾選哪一個都可以：
+
+| 資料夾選 | 網頁實際在哪 | 短網址 `…/get_train_ticket/` |
+| --- | --- | --- |
+| `/ (root)` | `…/get_train_ticket/docs/` | 最上層的 `index.html` 會自動轉到 `docs/` |
+| `/docs` | `…/get_train_ticket/` | 直接就是網頁 |
+
+注意 Settings 有兩個：這裡說的是 repo 頁面最上面那排分頁的 Settings，不是右上角頭像裡的 Settings。
 
 ## 架構
 
@@ -250,7 +307,36 @@ powershell -ExecutionPolicy Bypass -File register_weekly_task.ps1 -Remove
 
 有 `settings.ini` 時，以 `settings.ini` 的值為準（見上面「選路線的視窗」）。
 
+改了上面的預設值或 `stations.py` 的站名之後，跑下面這一行，把它們抄一份給手機版網頁用（寫到 `docs/data.js`）。忘了跑，測試會失敗並提醒你。
+
+```bash
+# Copy the stations and the choices to the phone page
+python tools/build_web.py
+```
+
 ## 現況與已知限制
+
+### 2026-12-31：手機版網頁
+
+已確認的部分：
+
+- 在這台電腦上用手機大小的畫面（寬 375、高 812）實際點過：打「台中」會找到「臺中」和「臺中港」；按「出發和抵達對調」；星期改成週日、幾點訂改成 `00:00`，乘車日從 2027/01/23 變成 2027/01/31；按「下一步」看小抄，小抄上面有倒數；按「複製」，按鈕變成「已複製」；按「上一步」回到選擇畫面，選的內容還在；在小抄畫面重新整理，小抄和倒數還在；出發站和抵達站選同一站，會被擋下來並說明原因。
+- 自動測試用 Node 執行網頁的程式，和 `train_ticket.py` 比對：9 個時間點（含週五、跨年、2/29、23:59:30）乘上 7 個星期幾、4 種「幾點訂」，乘車日都相同；倒數的文字相同；5 組選擇下，小抄上要填的每一格都相同。
+- 大按鈕連到的網址，和電腦版打開的是同一個。
+- 網頁只讀了自己的檔案（網頁本身、樣式和三支程式），沒有連到別的地方，沒有錯誤訊息。
+- 上面那張圖就是當時的畫面。
+
+還沒跑過的部分：
+
+- GitHub Pages 還沒開，所以上面的網址還打不開。要在 repo 的 Settings → Pages 設一次（見「手機版」那一節）。
+- 沒有在真的手機上點過。複製之後到台鐵網頁長按貼上、訂票頁開在新的分頁、加到主畫面，都還沒試。
+- 照手機版的小抄真的訂到一張票。
+- 把 `1000-臺北` 貼進台鐵快速訂票頁的站名欄，電腦版也還沒試過（見下面 2026-12-03）。
+
+已知限制：
+
+- 手機版選了幾點訂，只會倒數。手機螢幕關掉或切到別的 App，倒數不會提醒你，要自己回來按按鈕。
+- 手機版的內容跟著 `master` 走。推上去之後 GitHub 要一兩分鐘才換成新的，瀏覽器還會把舊的網頁留最多 10 分鐘。重新整理可以早一點看到。
 
 ### 2026-12-10：六個車種
 
@@ -331,16 +417,29 @@ python -m unittest discover -s tests -v
 
 每次推到 `master` 或開 PR，GitHub Actions 會自動跑這些測試（`.github/workflows/tests.yml`）。
 
+手機版網頁的測試在 `tests/test_web_page.py`：
+
+- `docs/data.js`（網頁讀的車站和選項）和 `stations.py`、`train_ticket.py` 是同一份。忘了重新產生，測試會失敗並提醒你。
+- 用 Node（執行 JavaScript 的程式）跑 `docs/booking.js`，和 `train_ticket.py` 比對：乘車日、倒數的文字、小抄上要填的每一格。電腦上沒裝 Node 時這幾個測試會跳過；在 GitHub Actions 上一定會跑。
+- 網頁只載入自己的檔案、不能對外傳送、沒有填身分證字號的地方。
+- 網頁和相關程式裡沒有身分證字號、手機號碼、Email。
+
 ## 檔案
 
 ```text
 .
 ├── README.md
+├── index.html               把短網址轉到 docs/ 裡的手機版網頁
+├── .nojekyll                讓 GitHub Pages 照原樣放檔案
 ├── train_ticket.py
 ├── settings_window.py       選路線的視窗、訂票小抄
 ├── stations.py              車站代碼表
+├── tools
+│   └── build_web.py         把車站和選項抄給手機版網頁
 ├── tests
-│   └── test_train_ticket.py 自動測試
+│   ├── test_train_ticket.py 自動測試
+│   ├── test_web_page.py     手機版網頁的測試
+│   └── web_values.js        讓測試用 Node 跑網頁的程式
 ├── register_weekly_task.ps1
 ├── requirements.txt
 ├── requirements-build.txt   打包 exe 才需要的套件
@@ -361,7 +460,16 @@ python -m unittest discover -s tests -v
     ├── settings.svg
     ├── cheat-sheet.svg
     ├── cheat_sheet.png
-    └── window.png
+    ├── window.png
+    ├── index.html          手機版網頁
+    ├── app.css             手機版的樣式
+    ├── app.js              手機版的畫面
+    ├── booking.js          手機版的規則：乘車日、小抄
+    ├── data.js             車站和選項（tools/build_web.py 產生）
+    ├── app.webmanifest     加到主畫面時的名稱和圖示
+    ├── icon.svg、icon-180.png、icon-192.png、icon-512.png
+    ├── .nojekyll
+    └── phone_page.png      手機版的三個畫面
 ```
 
 只存在你的電腦上、不進 git 的檔案：

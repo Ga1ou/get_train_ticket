@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page may only load its own files and may not send anything anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>台鐵訂票小幫手</title>
+<meta name="description" content="選車站、星期、時段，算出現在訂得到的最晚一天，給你一張訂票小抄和打開台鐵訂票頁的按鈕。身分證字號和驗證碼由你自己輸入。">
+<meta name="theme-color" content="#B04F2C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="台鐵訂票">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Screen 1: the route, the day and the trains wanted -->
+<div class="page" id="form-view">
+  <header class="band">
+    <h1 tabindex="-1">台鐵訂票小幫手</h1>
+    <p>選好按「下一步」，會給你一張小抄和打開台鐵訂票頁的按鈕。</p>
+  </header>
+  <main>
+    <div class="heading">
+      <h2>1　從哪裡到哪裡</h2>
+      <span id="count"></span>
+    </div>
+    <section class="card">
+      <div class="row">
+        <label for="from">出發</label>
+        <div class="pick">
+          <input type="search" id="from-find" placeholder="打字找站，例如 台北" aria-label="打字找出發站" autocomplete="off" enterkeyhint="done">
+          <select id="from" aria-label="出發站"></select>
+        </div>
+      </div>
+      <div class="row">
+        <label for="to">抵達</label>
+        <div class="pick">
+          <input type="search" id="to-find" placeholder="打字找站，例如 中壢" aria-label="打字找抵達站" autocomplete="off" enterkeyhint="done">
+          <select id="to" aria-label="抵達站"></select>
+        </div>
+      </div>
+      <button type="button" class="small-button wide" id="swap">出發和抵達對調</button>
+    </section>
+
+    <div class="heading">
+      <h2>2　哪一天</h2>
+      <span>搭車前 28 天開賣，週五會連週六、週日一起開</span>
+    </div>
+    <section class="card">
+      <div class="row"><label for="weekday">星期</label><select id="weekday"></select></div>
+      <div class="row"><label for="open-at">幾點訂</label><select id="open-at"></select></div>
+      <p class="note" id="ride-day"></p>
+    </section>
+
+    <div class="heading">
+      <h2>3　哪個時段、幾張</h2>
+      <span>會訂到這個時段第一班有位子的車</span>
+    </div>
+    <section class="card">
+      <div class="row"><label for="window-start">最早</label><select id="window-start"></select></div>
+      <div class="row"><label for="window-end">最晚</label><select id="window-end"></select></div>
+      <div class="row"><label for="train-type">車種</label><select id="train-type"></select></div>
+      <div class="row"><label for="tickets">張數</label><select id="tickets"></select></div>
+    </section>
+
+    <p class="tip warning" id="problem" role="alert" hidden></p>
+    <p class="tip">手機版不會幫你填表：它算好日期，列出要填什麼，再讓你自己打開台鐵的訂票頁。</p>
+    <p class="small-print">這個網頁不會把你選的內容傳到任何地方，也沒有填身分證字號的地方：身分證字號和驗證碼請在台鐵網頁上自己輸入。上次選的車站和時間只記在這支手機的瀏覽器裡。<br>電腦版和說明：<a href="https://github.com/Ga1ou/get_train_ticket" target="_blank" rel="noopener noreferrer">GitHub 上的 get_train_ticket</a></p>
+  </main>
+  <div class="bar">
+    <button type="button" class="button main" id="next">下一步：看小抄</button>
+  </div>
+</div>
+
+<!-- Screen 2: the cheat sheet -->
+<div class="page" id="sheet-view" hidden>
+  <header class="band">
+    <h1 tabindex="-1">訂票小抄</h1>
+    <p id="sheet-title"></p>
+  </header>
+  <main>
+    <p class="tip" id="status" hidden></p>
+    <div id="steps"></div>
+  </main>
+  <div class="bar">
+    <a class="button main" id="action" href="#sheet" target="_blank" rel="noopener noreferrer">打開台鐵訂票頁</a>
+    <button type="button" class="button" id="back">上一步</button>
+  </div>
+</div>
+
+<p class="quiet" id="said" aria-live="polite"></p>
+<noscript><p class="tip">這個網頁需要 JavaScript 才能用。請用手機內建的瀏覽器（Safari 或 Chrome）打開。</p></noscript>
+
+<script src="data.js"></script>
+<script src="booking.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
